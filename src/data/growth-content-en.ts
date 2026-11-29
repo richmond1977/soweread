@@ -142,7 +142,7 @@ export const growthContentEn: GrowthContentEn = {
         "One Health is an integrated framework that treats human health, animal health and ecosystem health as interdependent. The OHHLEP definition cited by WOAH is “an integrated, unifying approach that aims to sustainably balance and optimize the health of people, animals and ecosystems”. Taiwan’s 2025 action plan on antimicrobial resistance uses One Health as the framework for cooperation across government agencies.",
       seoTitle: "What Is One Health? Definition and How Taiwan Applies It",
       seoDescription:
-        "One Health manages the health of people, animals and the environment as one problem: drug-resistant bacteria move between all three, so guarding only one side cannot stop them. The international definition, and how Taiwan uses it to coordinate antimicrobial resistance work across ministries.",
+        "One Health manages the health of people, animals and the environment as one: drug-resistant bacteria move between all three, so guarding only one side cannot stop them. The international definition, and how Taiwan uses it to coordinate antimicrobial resistance work across government agencies.",
       zhDigest: "c68ee1b5",
     },
     iarc: {
