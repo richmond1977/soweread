@@ -16,6 +16,15 @@
 /** 自家網域（含所有子網域，例如 knowledge.soweread.com）。 */
 export const OWN_DOMAINS = ['soweread.com'];
 
+/**
+ * 判定規則的版本。改了 classifyAnswer／summarizeCitations 的判定邏輯就加 1，
+ * 用 `geo_citations.mjs --replay` 以保存的原始證據（resultsJson.evidence）重算
+ * 歷史資料，不必再付費重問 Gemini。
+ *   1：初版（只存判定結果，沒有原始證據，無法 replay）
+ *   2：保存 evidence、記錄 fan-out 子查詢
+ */
+export const ANALYSIS_VERSION = 2;
+
 function hostOf(uri) {
   try {
     return new URL(uri).hostname.toLowerCase();
@@ -44,7 +53,7 @@ export function sourceDomain(source) {
  * @param {{brandTerms: string[], ownDomains?: string[]}} opts
  */
 export function classifyAnswer(result, { brandTerms, ownDomains = OWN_DOMAINS }) {
-  if (result?.error) return { answered: false, cited: false, mentioned: false, ownSources: [], sourceDomains: [] };
+  if (result?.error) return { answered: false, cited: false, mentioned: false, ownSources: [], sourceDomains: [], fanoutQueries: [] };
 
   const sources = Array.isArray(result?.sources) ? result.sources : [];
   const ownSources = sources.filter((s) =>
@@ -61,6 +70,7 @@ export function classifyAnswer(result, { brandTerms, ownDomains = OWN_DOMAINS })
     mentioned,
     ownSources: ownSources.map((s) => ({ uri: s.uri ?? '', title: s.title ?? '' })),
     sourceDomains: [...new Set(sources.map(sourceDomain).filter(Boolean))],
+    fanoutQueries: [...new Set((result?.webSearchQueries ?? []).map((q) => String(q ?? '').trim()).filter(Boolean))],
   };
 }
 
@@ -105,12 +115,14 @@ export function summarizeCitations(queries, results, { model, brandTerms, ownDom
       mentioned: c.mentioned,
       ownSources: c.ownSources,
       sourceDomains: c.sourceDomains,
+      fanoutQueries: c.fanoutQueries,
       ...(r.error ? { error: String(r.error).slice(0, 300) } : {}),
     });
   }
 
   return {
     method: 'grounded',
+    analysisVersion: ANALYSIS_VERSION,
     model,
     totalQueries: queries.length,
     answeredCount,
@@ -120,6 +132,118 @@ export function summarizeCitations(queries, results, { model, brandTerms, ownDom
     perQuery,
     errors,
   };
+}
+
+/**
+ * 原始證據：每題的回答全文、完整來源、fan-out 子查詢與模型版本。存在
+ * CitationBatchJob.resultsJson.evidence（Neon，不進 public repo），判定規則或品牌詞
+ * 改了之後可以 replay，不必重新付費查詢。
+ * @param {Array<{id: string, query: string}>} queries
+ * @param {Array<{key: string, text?: string, sources?: object[], webSearchQueries?: string[], modelVersion?: string|null, usage?: object|null, error?: string}>} results
+ */
+export function buildEvidence(queries, results) {
+  const byKey = new Map(results.map((r) => [r.key, r]));
+  return queries.map((q) => {
+    const r = byKey.get(q.id) ?? { error: '沒有回應' };
+    if (r.error) return { id: q.id, query: q.query, error: String(r.error).slice(0, 300) };
+    return {
+      id: q.id,
+      query: q.query,
+      text: r.text ?? '',
+      sources: (r.sources ?? []).map((s) => ({ uri: s.uri ?? '', title: s.title ?? '' })),
+      webSearchQueries: r.webSearchQueries ?? [],
+      modelVersion: r.modelVersion ?? null,
+      usage: r.usage ?? null,
+    };
+  });
+}
+
+/**
+ * 用保存的原始證據重算一筆 job 的 resultsJson。沒有 evidence 的舊資料（analysisVersion 1、
+ * 舊 Batch 格式）回傳 null——那些資料當初沒保存回答原文，無法重算。
+ * @param {{queriesJson: Array<{id: string, cluster: string, query: string}>, resultsJson: object}} job
+ * @param {{brandTerms: string[], ownDomains?: string[]}} opts
+ */
+export function replaySummary(job, { brandTerms, ownDomains = OWN_DOMAINS }) {
+  const evidence = job?.resultsJson?.evidence;
+  if (!Array.isArray(evidence) || evidence.length === 0) return null;
+  const results = evidence.map((e) => ({ key: e.id, ...e }));
+  const summary = summarizeCitations(job.queriesJson, results, { model: job.resultsJson.model, brandTerms, ownDomains });
+  return { ...summary, evidence };
+}
+
+/**
+ * 兩筆 job 之間引用狀態有變的題目。只比兩邊都有作答的題目——某週呼叫失敗不算「不再被引用」。
+ * 單次抽樣，單題的升降可能只是搜尋結果浮動，渲染時要附註。
+ */
+export function compareCitations(prevPerQuery, curPerQuery) {
+  const prev = new Map((prevPerQuery ?? []).map((q) => [q.id, q]));
+  const gained = [];
+  const lost = [];
+  for (const q of curPerQuery ?? []) {
+    const p = prev.get(q.id);
+    if (!p || !p.answered || !q.answered) continue;
+    if (q.cited && !p.cited) gained.push(q);
+    if (!q.cited && p.cited) lost.push(q);
+  }
+  return { gained, lost };
+}
+
+/**
+ * 依 config/growth.json 的 citationSourceCategories 把網域分類（第一個命中的分類勝出），
+ * 自家網域固定歸「潤讀」。sourceDomain 退回網頁標題（不是網域）時歸「其他」。
+ * @param {string} domain
+ * @param {Array<{label: string, domains: string[]}>} categories
+ */
+export function categorizeDomain(domain, categories = [], { ownDomains = OWN_DOMAINS } = {}) {
+  const d = String(domain ?? '').toLowerCase().trim();
+  if (ownDomains.some((own) => matchesDomain(d, own))) return '潤讀';
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d)) return '其他';
+  for (const c of categories) {
+    if ((c.domains ?? []).some((s) => {
+      const suffix = String(s).toLowerCase().replace(/^\./, '');
+      return d === suffix || d.endsWith(`.${suffix}`);
+    })) return c.label;
+  }
+  return '其他';
+}
+
+/**
+ * 各類來源出現在幾題的回答依據裡（同一題同一類只算一次），依題數排序。
+ * @returns {Array<[string, number]>}
+ */
+export function sourceCategoryShare(perQuery, categories = [], opts = {}) {
+  const counts = new Map();
+  for (const q of perQuery ?? []) {
+    if (!q.answered) continue;
+    const labels = new Set((q.sourceDomains ?? []).map((d) => categorizeDomain(d, categories, opts)));
+    for (const l of labels) counts.set(l, (counts.get(l) ?? 0) + 1);
+  }
+  // 同題數時用碼位排序，不用 localeCompare，避免不同機器的語系設定排出不同順序。
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+}
+
+function normalizeQuery(q) {
+  return String(q ?? '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+}
+
+/**
+ * 未引用潤讀的題目裡，AI 拆出的子搜尋各自在 GSC 有沒有曝光（任一站）。
+ * 比對方式：去空白標點後相等，或較短一方（至少 4 字）被另一方包含。這只是粗略
+ * 對應，「無曝光」代表 GSC 沒有相近搜尋詞，不等於站上沒有相關頁面。
+ * @param {Array<{answered: boolean, cited: boolean, fanoutQueries?: string[]}>} perQuery
+ * @param {string[]} gscQueries 各站 GrowthSnapshot.rawRows.byQuery 的搜尋詞
+ */
+export function fanoutCoverage(perQuery, gscQueries = []) {
+  const gsc = [...new Set(gscQueries.map(normalizeQuery).filter(Boolean))];
+  const hasImpressions = (fq) => {
+    const n = normalizeQuery(fq);
+    if (!n) return false;
+    return gsc.some((g) => g === n || (Math.min(g.length, n.length) >= 4 && (g.includes(n) || n.includes(g))));
+  };
+  return (perQuery ?? [])
+    .filter((q) => q.answered && !q.cited && (q.fanoutQueries ?? []).length > 0)
+    .map((q) => ({ ...q, fanout: q.fanoutQueries.map((fq) => ({ query: fq, hasImpressions: hasImpressions(fq) })) }));
 }
 
 /** 所有題目裡最常被 Gemini 拿來當依據的網域（不含自家），用來看誰佔住了答案。 */

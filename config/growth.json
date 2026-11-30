@@ -23,6 +23,16 @@
     ]
   },
 
+  "_citationSourceCategoriesComment": "GEO 章節把 Gemini 引用的來源網域分類，用來判斷答案被誰佔住：官方來源佔多數時，多寫文章未必有用，引用官方並補實務解讀比較實際；同類內容站佔多數時才是直接的內容競爭。比對方式是網域後綴（填 gov.tw 會涵蓋 fda.gov.tw），由上往下第一個命中的分類勝出；潤讀自家網域固定歸「潤讀」，沒命中的歸「其他」。週報「其他」比例偏高時，挑常出現的網域補進來。",
+  "citationSourceCategories": [
+    { "label": "政府與官方", "domains": ["gov.tw", "gov", "go.jp", "gov.uk", "gov.cn", "europa.eu", "who.int", "fao.org", "codexalimentarius.org", "iarc.who.int"] },
+    { "label": "學術與研究", "domains": ["edu.tw", "edu", "ac.jp", "ac.uk", "nih.gov", "ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov", "sciencedirect.com", "springer.com", "nature.com", "wiley.com", "mdpi.com", "frontiersin.org", "airitilibrary.com"] },
+    { "label": "百科", "domains": ["wikipedia.org", "baike.baidu.com", "britannica.com"] },
+    { "label": "新聞媒體", "domains": ["cna.com.tw", "udn.com", "ltn.com.tw", "chinatimes.com", "ettoday.net", "setn.com", "tvbs.com.tw", "storm.mg", "thenewslens.com", "twreporter.org", "pts.org.tw", "bbc.com", "cw.com.tw", "businessweekly.com.tw", "yahoo.com", "newtalk.tw", "mirrormedia.mg"] },
+    { "label": "健康與食品資訊站", "domains": ["heho.com.tw", "commonhealth.com.tw", "edh.tw", "healthnews.com.tw", "top1health.com", "hello-pharmacist.com", "foodnext.net"] },
+    { "label": "社群與問答", "domains": ["dcard.tw", "ptt.cc", "mobile01.com", "reddit.com", "quora.com", "youtube.com", "facebook.com", "medium.com", "vocus.cc", "pixnet.net"] }
+  ],
+
   "_citationQueriesComment": "Phase 4 GEO 題庫。萃取自 docs/So We Read 潤讀 SEO × GEO Growth Plan v0.1.md §16 Topic Architecture（Cluster A–F，行 812-918）、§18 Query Strategy 的提問句型（行 946-971）與 §19 第一批 20 個高價值 Explainers（行 971-998）。cluster 欄位直接沿用 §16 的六大 Knowledge Vertical 名稱。這是一般讀者會問 AI 助理的自然語言問句，不是 SEO keyword；量的是 Gemini 模型既有知識裡有沒有提到潤讀，見 docs/growth-weekly-report-migration.md 第 2 節。",
 
   "citationQueries": [

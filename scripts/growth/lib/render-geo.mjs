@@ -10,7 +10,11 @@
 //
 // 若沒有已完成的 job，呼叫端（analyze.mjs）就整段不放這個章節——不渲染空章節。
 
-import { topCompetitorDomains } from './geo-citations.mjs';
+import { topCompetitorDomains, compareCitations, sourceCategoryShare, fanoutCoverage } from './geo-citations.mjs';
+
+const FANOUT_MAX_QUESTIONS = 12;
+const FANOUT_MAX_PER_QUESTION = 5;
+const TREND_WEEKS = 8;
 
 function fmtPct(n, d) {
   if (!d) return '—';
@@ -21,7 +25,94 @@ function escapeCell(s) {
   return String(s ?? '').replace(/\|/g, '｜').replace(/\n/g, ' ');
 }
 
-function renderGrounded(job, r) {
+const ymd = (d) => new Date(d).toISOString().slice(0, 10);
+
+// 近幾期的引用率／提及率。history 由新到舊，渲染時改成由舊到新。
+function renderTrend(job, history) {
+  const rows = history
+    .filter((h) => h.resultsJson?.method === 'grounded' && new Date(h.completedAt) <= new Date(job.completedAt))
+    .slice(0, TREND_WEEKS)
+    .reverse();
+  if (rows.length < 2) return ['_趨勢：目前只有 1 期資料，下一期起顯示。_', ''];
+  const lines = ['**近期趨勢**（每期單次抽樣，看方向不看單期起伏）：', ''];
+  lines.push('| 執行日 | 作答 | 引用 | 提及 | 模型 |');
+  lines.push('|---|--:|--:|--:|---|');
+  for (const h of rows) {
+    const x = h.resultsJson;
+    lines.push(
+      `| ${ymd(h.completedAt)} | ${x.answeredCount}/${x.totalQueries} | ${x.citedCount}（${fmtPct(x.citedCount, x.answeredCount)}） | ` +
+        `${x.mentionedCount}（${fmtPct(x.mentionedCount, x.answeredCount)}） | ${escapeCell(x.model)} |`
+    );
+  }
+  lines.push('');
+  return lines;
+}
+
+function renderChanges(job, r, history) {
+  const prev = history.find(
+    (h) => h.resultsJson?.method === 'grounded' && new Date(h.completedAt) < new Date(job.completedAt)
+  );
+  if (!prev) return [];
+  const { gained, lost } = compareCitations(prev.resultsJson.perQuery, r.perQuery);
+  const lines = [`**與上一期（${ymd(prev.completedAt)}）相比**：`, ''];
+  if (gained.length === 0 && lost.length === 0) {
+    lines.push('_兩期都有作答的題目裡，引用狀態沒有變化。_');
+  } else {
+    if (gained.length) lines.push(`- 新被引用（${gained.length}）：${gained.map((q) => escapeCell(q.query)).join('、')}`);
+    if (lost.length) lines.push(`- 不再被引用（${lost.length}）：${lost.map((q) => escapeCell(q.query)).join('、')}`);
+    lines.push('');
+    lines.push('_單次抽樣，單題升降可能只是搜尋結果浮動；連續兩期以上同方向才值得追。_');
+  }
+  lines.push('');
+  return lines;
+}
+
+function renderSourceCategories(r, categories) {
+  const share = sourceCategoryShare(r.perQuery, categories);
+  if (share.length === 0) return [];
+  const lines = ['**答案依據的來源類型**（出現在幾題的參考來源裡，一題可含多類）：', ''];
+  lines.push('| 來源類型 | 題數 | 佔作答題 |');
+  lines.push('|---|--:|--:|');
+  for (const [label, n] of share) lines.push(`| ${escapeCell(label)} | ${n} | ${fmtPct(n, r.answeredCount)} |`);
+  lines.push('');
+  lines.push(
+    '_官方來源佔多數的題目，多寫文章未必能取代官方，較實際的是引用官方並補上實務解讀；' +
+      '同類資訊站佔多數的題目才是直接的內容競爭。分類規則在 config/growth.json 的 citationSourceCategories。_'
+  );
+  lines.push('');
+  return lines;
+}
+
+function renderFanout(r, gscQueries) {
+  const lines = ['**AI 拆出的子搜尋**（沒有引用潤讀的題目）：', ''];
+  const recorded = (r.perQuery ?? []).some((q) => Array.isArray(q.fanoutQueries));
+  if (!recorded) {
+    lines.push('_本期資料沒有記錄子搜尋（判定版本 2 起才保存）。_', '');
+    return lines;
+  }
+  const items = fanoutCoverage(r.perQuery, gscQueries);
+  if (items.length === 0) {
+    lines.push('_沒有可列的子搜尋（題目都已引用潤讀，或模型沒有回傳子搜尋）。_', '');
+    return lines;
+  }
+  const all = items.flatMap((q) => q.fanout);
+  const covered = all.filter((f) => f.hasImpressions).length;
+  lines.push(
+    `Gemini 回答時實際送出的 Google 搜尋。共 ${all.length} 個子搜尋，其中 ${covered} 個在 GSC 有相近的搜尋詞曝光（✓）；` +
+      '✗ 代表潤讀在這個子題上還沒有搜尋曝光，可評估補頁面或段落。比對是粗略的字串相近，✗ 不等於站上沒有相關內容。'
+  );
+  lines.push('');
+  for (const q of items.slice(0, FANOUT_MAX_QUESTIONS)) {
+    const subs = q.fanout.slice(0, FANOUT_MAX_PER_QUESTION).map((f) => `${f.hasImpressions ? '✓' : '✗'} ${escapeCell(f.query)}`);
+    const more = q.fanout.length > FANOUT_MAX_PER_QUESTION ? `（另 ${q.fanout.length - FANOUT_MAX_PER_QUESTION} 個）` : '';
+    lines.push(`- ${escapeCell(q.query)}：${subs.join('；')}${more}`);
+  }
+  if (items.length > FANOUT_MAX_QUESTIONS) lines.push(`- _另有 ${items.length - FANOUT_MAX_QUESTIONS} 題未列出，完整資料在 CitationBatchJob.resultsJson。_`);
+  lines.push('');
+  return lines;
+}
+
+function renderGrounded(job, r, { history = [], categories = [], gscQueries = [] } = {}) {
   const lines = [];
   lines.push('## 🤖 GEO：AI 引用能見度');
   lines.push('');
@@ -40,6 +131,8 @@ function renderGrounded(job, r) {
       (r.answeredCount < r.totalQueries ? `・另有 ${r.totalQueries - r.answeredCount} 題無回應` : '')
   );
   lines.push('');
+  lines.push(...renderTrend(job, history));
+  lines.push(...renderChanges(job, r, history));
 
   const clusters = Object.entries(r.byCluster ?? {});
   if (clusters.length > 0) {
@@ -67,6 +160,8 @@ function renderGrounded(job, r) {
     lines.push('**Gemini 最常拿來當依據的其他網域**（出現題數）：' + top.map(([d, n]) => `${escapeCell(d)}（${n}）`).join('、'));
     lines.push('');
   }
+  lines.push(...renderSourceCategories(r, categories));
+  lines.push(...renderFanout(r, gscQueries));
 
   if (Array.isArray(r.errors) && r.errors.length > 0) {
     lines.push(`_註：${r.errors.length} 題呼叫失敗未計入統計，詳見資料庫 CitationBatchJob.resultsJson。_`);
@@ -112,9 +207,12 @@ function renderLegacy(job, r) {
 
 /**
  * @param {{resultsJson: object, completedAt: Date, batchJobId: string}} job 已完成的 CitationBatchJob
+ * @param {{history?: object[], categories?: Array<{label: string, domains: string[]}>, gscQueries?: string[]}} [ctx]
+ *   history：近期已完成的 job（由新到舊，可含 job 本身），用於趨勢與前後期比較；
+ *   categories：config.citationSourceCategories；gscQueries：各站 GSC 搜尋詞，用於 fan-out 比對。
  * @returns {string[]} 要接在週報 Markdown 後面的行陣列
  */
-export function renderGeoSection(job) {
+export function renderGeoSection(job, ctx = {}) {
   const r = job.resultsJson ?? {};
-  return r.method === 'grounded' ? renderGrounded(job, r) : renderLegacy(job, r);
+  return r.method === 'grounded' ? renderGrounded(job, r, ctx) : renderLegacy(job, r);
 }

@@ -79,6 +79,8 @@ src/lib/growth/ai-bots.ts             新增（UA 清單，proxy 與腳本共用
 
 Phase 3.5 是 2026-09-07 追加的：成長站當週只有 1 次曝光（而且那 1 次是 `site:vercel.app` 這種運算子查詢，不是讀者需求），三層分析必然全空，但「全空」在報告上跟「已經優化到沒東西可做」長得一模一樣。收錄進度就是拿來分辨這兩者的——在有曝光之前，它是唯一有訊號的指標。
 
+**Phase 4 強化（2026-11-30，參考 AutoRank／Elmo 架構研究）**：`CitationBatchJob.resultsJson` 另存 `evidence`（每題回答全文、完整來源、grounding 子搜尋 `webSearchQueries`、`modelVersion`）與 `analysisVersion`。判定規則或品牌詞改了之後，用 `node scripts/growth/geo_citations.mjs --replay`（預覽）／`--replay --apply`（寫回）以保存的原文重算，不必再付費重問；2026-11-30 前的資料沒有 evidence，無法重算。GEO 章節新增近 8 期趨勢、與上一期相比的引用變化、來源類型分布（`config/growth.json` 的 `citationSourceCategories`），以及未引用題目的子搜尋是否已有 GSC 曝光。資料仍只進 Neon。
+
 Phase 1 結束即有可用週報。Phase 4 為加值，2026-09-05 起量測的是真實 grounding 引用率（見第 2 節，非代理指標）。
 
 ## 5. 成本

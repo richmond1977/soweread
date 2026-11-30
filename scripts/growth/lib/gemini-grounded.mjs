@@ -76,7 +76,18 @@ async function callOnce({ key, model, question, timeoutMs }) {
     const sources = (cand?.groundingMetadata?.groundingChunks ?? [])
       .map((c) => ({ uri: c.web?.uri ?? '', title: c.web?.title ?? '' }))
       .filter((s) => s.uri || s.title);
-    return { text, sources, usage: data.usageMetadata ?? null };
+    // grounding 時模型實際送出的 Google 搜尋子查詢（query fan-out）。同一個回應裡
+    // 本來就有，不需額外付費；保存下來才能比對「AI 會搜、站上卻沒頁面承接」的子題。
+    const webSearchQueries = (cand?.groundingMetadata?.webSearchQueries ?? [])
+      .map((q) => String(q ?? '').trim())
+      .filter(Boolean);
+    return {
+      text,
+      sources,
+      webSearchQueries,
+      modelVersion: data.modelVersion ?? null,
+      usage: data.usageMetadata ?? null,
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -108,14 +119,14 @@ async function askGroundedOne(question, { model, timeoutMs = 60000, maxRetries =
  * 該題回傳 { key, error } 而非丟出整個函式。
  * @param {Array<{key: string, question: string}>} items
  * @param {{model?: string}} [opts]
- * @returns {Promise<Array<{key: string, text?: string, sources?: object[], usage?: object|null, error?: string}>>}
+ * @returns {Promise<Array<{key: string, text?: string, sources?: object[], webSearchQueries?: string[], modelVersion?: string|null, usage?: object|null, error?: string}>>}
  */
 export async function askGroundedMany(items, { model = getCitationModel() } = {}) {
   const results = [];
   for (const it of items) {
     try {
-      const { text, sources, usage } = await askGroundedOne(it.question, { model });
-      results.push({ key: it.key, text, sources, usage });
+      const answer = await askGroundedOne(it.question, { model });
+      results.push({ key: it.key, ...answer });
     } catch (e) {
       results.push({ key: it.key, error: e.message });
     }
@@ -128,5 +139,6 @@ export async function askGroundedMany(items, { model = getCitationModel() } = {}
 export async function askGrounded(question, opts = {}) {
   const [result] = await askGroundedMany([{ key: 'q', question }], opts);
   if (result.error) throw new Error(result.error);
-  return { text: result.text, sources: result.sources, usage: result.usage };
+  const { key: _key, ...answer } = result;
+  return answer;
 }
