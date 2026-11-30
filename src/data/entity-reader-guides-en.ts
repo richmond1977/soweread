@@ -65,6 +65,31 @@ export const readerGuideSourcesEn: Record<string, EnglishGuideSource> = {
     publisher: "Taiwan Food and Drug Administration (Food and Drug Consumer Section)",
     version: "Dynamic search interface; no update date stated",
   },
+  "tap-lookup": {
+    title: "How to look up production information from a TAP label",
+    publisher: "Ministry of Agriculture (TAP Agricultural Products portal)",
+    version: "Page states last updated 2026-09-24",
+  },
+  "tap-portal": {
+    title: "TAP Agricultural Products portal: About TAP",
+    publisher: "Ministry of Agriculture",
+    version: "Page states updated 2026-08-28",
+  },
+  "sodium-dris-draft": {
+    title: "Dietary Reference Intakes for Taiwanese, 8th edition: Sodium (draft)",
+    publisher: "Health Promotion Administration, Ministry of Health and Welfare",
+    version: "Draft announced 2022-02-22",
+  },
+  "nutrition-label-rules": {
+    title: "Nutrition labelling rules for packaged food: Annex 1",
+    publisher: "Taiwan Food and Drug Administration",
+    version: "Annex 1 daily reference values are labelling benchmarks; no version date stated",
+  },
+  "sodium-mohw": {
+    title: "Reduce sodium for better health",
+    publisher: "Ministry of Health and Welfare",
+    version: "Created and updated 2010-10-20",
+  },
 };
 
 export const entityReaderGuidesEn: Record<string, EnglishReaderGuide> = {
@@ -523,6 +548,99 @@ export const entityReaderGuidesEn: Record<string, EnglishReaderGuide> = {
       { href: "/en/topics/food-labeling", label: "Back to Food Labelling & Consumer Choice" },
     ],
     zhDigest: "1fd8b606",
+  },
+  "tap-traceability": {
+    slug: "tap-traceability",
+    typeLabel: "Certification mark",
+    title: "How to look up a TAP traceability record, and what the result does and does not tell you",
+    introduction: "The traceability code on a TAP label shows who produced the batch, which item was certified, which body certified it, and when the certificate expires. Knowing what TAP certifies keeps you from reading the result as a quality or organic guarantee.",
+    sections: [
+      {
+        id: "how-to-look-up",
+        title: "Step 1: Look up the traceability code or QR code",
+        paragraphs: [
+          "Certified products may carry the TAP mark, a traceability code and the name of the certification body. The Ministry of Agriculture's TAP portal (taft.moa.gov.tw) lets consumers enter the code from the label, or scan the label's QR code with a phone, to see the record for that batch.",
+        ],
+        steps: [
+          "Find the TAP mark, the traceability code and the certification body's name on the package.",
+          "Enter the code on the TAP portal, or scan the QR code on the label with your phone.",
+          "Check the operator's name, the certified item, the certification body and the certificate's validity period; if the certificate has expired or the item does not match, ask the seller.",
+        ],
+        sourceIds: ["tap-lookup"],
+      },
+      {
+        id: "what-it-certifies",
+        title: "Step 2: Know what the record covers, and what it does not",
+        paragraphs: [
+          "TAP certifies the production process: operators keep records of production stages, timing, input sources and shipments in an information system, meet Taiwan Good Agricultural Practice (TGAP), and are audited on site by a third-party body. Current requirements follow the Verification Standards for TAP Agricultural Products.",
+          "It does not require organic farming methods. The organic mark is certified separately under the Organic Agriculture Promotion Act, with different standards, legal basis and logo; a product can hold either certification or both.",
+        ],
+        sourceIds: ["tap-portal", "organic-act"],
+      },
+    ],
+    questions: [
+      { question: "What is Taiwan's TAP traceability system?", answer: "TAP is Taiwan's certification system for agricultural products: operators keep traceable production and shipment records, meet Taiwan Good Agricultural Practice (TGAP) and are audited by a third-party body; certified products may carry the TAP mark, a traceability code and the certification body's name." },
+      { question: "How do I look up a TAP record?", answer: "Enter the traceability code from the label on the TAP portal (taft.moa.gov.tw), or scan the label's QR code with a phone. The result shows the operator's name, the certified item, the certification body and the certificate's validity period." },
+      { question: "Does a TAP label mean the product is organic?", answer: "No. TAP certifies traceable records and TGAP compliance, not organic methods; organic status is shown by the organic certification mark, which is a separate system." },
+    ],
+    links: [
+      { href: "/en/entities/organic-certification-mark", label: "Compare: how the organic mark is certified" },
+      { href: "/en/topics/food-production", label: "Back to Food Production & Animal Husbandry" },
+    ],
+    zhDigest: "a39faa1f",
+  },
+  "sodium-intake-reference": {
+    slug: "sodium-intake-reference",
+    typeLabel: "Reference value",
+    title: "What is the daily sodium limit for adults? Three numbers that are often mixed up",
+    introduction: "Taiwan has not set a tolerable upper intake level (UL) for sodium. The commonly quoted 2,300, 2,000 and 2,400 mg come from three documents with three different purposes, so before answering how much sodium is too much, check which one is being cited.",
+    sections: [
+      {
+        id: "three-numbers",
+        title: "Step 1: Where each number comes from",
+        paragraphs: [
+          "The sodium chapter of the 8th edition of the Dietary Reference Intakes (DRIs) from the Health Promotion Administration (still a draft as of 2026-09-15) explicitly sets no UL for sodium, citing a lack of toxicological evidence for high intake in healthy people; instead it sets a Chronic Disease Risk Reduction Intake (CDRR). Calling 2,300 mg an upper limit is a common error.",
+        ],
+        table: {
+          caption: "Three sodium figures in Taiwan's official documents",
+          columns: ["Figure", "Source", "Purpose"],
+          rows: [
+            ["2,300 mg/day (age 10 and over, adults)", "HPA DRIs 8th edition, sodium chapter (draft)", "CDRR: recommended intake to reduce chronic disease risk, not a safety limit"],
+            ["2,000 mg", "TFDA nutrition labelling rules for packaged food, Annex 1", "Daily reference value for people aged 4 and over, used to calculate label percentages"],
+            ["2,400 mg (6 g of salt)", "Ministry of Health and Welfare health page 'Reduce sodium for better health' (created 2010)", "Health advice: adults' total daily sodium should not exceed this"],
+          ],
+        },
+        sourceIds: ["sodium-dris-draft", "nutrition-label-rules", "sodium-mohw"],
+      },
+      {
+        id: "cdrr-by-age",
+        title: "Step 2: CDRR by age",
+        paragraphs: [
+          "The DRIs 8th edition sodium chapter (draft) sets a CDRR for ages 1 and over, and an Adequate Intake for infants (AI: 100 mg/day for 0–6 months, 320 mg/day for 7–12 months).",
+        ],
+        table: {
+          caption: "Sodium CDRR (mg/day, DRIs 8th edition draft)",
+          columns: ["Age", "CDRR"],
+          rows: [
+            ["1–3 years", "1300"],
+            ["4–6 years", "1700"],
+            ["7–9 years", "2000"],
+            ["10 years and over, adults", "2300"],
+          ],
+        },
+        sourceIds: ["sodium-dris-draft"],
+      },
+    ],
+    questions: [
+      { question: "What is the daily sodium limit for adults?", answer: "Strictly speaking, Taiwan has no UL for sodium. Adults can refer to two figures: the CDRR of 2,300 mg/day in the HPA DRIs 8th edition sodium chapter (draft), and the Ministry of Health and Welfare health page's advice that total daily sodium should not exceed 2,400 mg (6 g of salt). The 2,000 mg on nutrition labels is a labelling reference value, not intake advice." },
+      { question: "How much salt is 2,400 mg of sodium?", answer: "According to the Ministry of Health and Welfare page 'Reduce sodium for better health', 2,400 mg of sodium is 6 g of salt." },
+      { question: "Is the 2,000 mg sodium daily reference value on nutrition labels a recommended intake?", answer: "No. It is the daily reference value for people aged 4 and over in the TFDA labelling rules, used to calculate the percentages on labels; it serves a different purpose from the DRIs CDRR and the 2,400 mg health advice." },
+    ],
+    links: [
+      { href: "/en/entities/nutrition-facts-label", label: "Read next: converting sodium on nutrition labels to what you eat" },
+      { href: "/en/topics/nutrition-and-eating-out", label: "Back to Eating Out & Nutrition" },
+    ],
+    zhDigest: "d3e77be1",
   },
 };
 

@@ -105,6 +105,46 @@ export const readerGuideSources = [
     version: "動態查詢介面，未載明更新日期",
     retrievedAt: "2026-09-03",
   },
+  {
+    id: "tap-lookup",
+    title: "如何透過產銷履歷標籤查詢生產資訊？",
+    publisher: "農業部（產銷履歷農產品資訊網）",
+    url: "https://taft.moa.gov.tw/cp-1091-2036-75365-1.html",
+    version: "頁面標示最後更新 2026-09-24",
+    retrievedAt: "2026-09-28",
+  },
+  {
+    id: "tap-portal",
+    title: "產銷履歷農產品資訊網：認識產銷履歷",
+    publisher: "農業部",
+    url: "https://taft.moa.gov.tw/cp-1073-1990-6162c-1.html",
+    version: "頁面標示更新 2026-08-28",
+    retrievedAt: "2026-09-03",
+  },
+  {
+    id: "sodium-dris-draft",
+    title: "「國人膳食營養素參考攝取量」第八版－鈉（草案）",
+    publisher: "衛生福利部國民健康署",
+    url: "https://www.hpa.gov.tw/Pages/ashx/GetFile.ashx?lang=c&type=1&sid=c7e3797a249f44ae9c78c111d09c992c",
+    version: "2022-02-22 預告草案",
+    retrievedAt: "2026-09-15",
+  },
+  {
+    id: "nutrition-label-rules",
+    title: "包裝食品營養標示應遵行事項：附表一",
+    publisher: "衛生福利部食品藥物管理署",
+    url: "https://www.fda.gov.tw/tc/includes/GetFile.ashx?id=f637624848240199997&type=2&cid=37290",
+    version: "附表一每日參考值為標示用基準，頁面未載明版次日期",
+    retrievedAt: "2026-09-15",
+  },
+  {
+    id: "sodium-mohw",
+    title: "減鈉飲食更健康",
+    publisher: "衛生福利部",
+    url: "https://www.mohw.gov.tw/cp-16-26051-1.html",
+    version: "建檔與更新日期 2010-10-20",
+    retrievedAt: "2026-09-15",
+  },
 ] as const;
 
 export const nutritionTeachingExamples = [
@@ -459,6 +499,99 @@ export const entityReaderGuides: ReaderGuide[] = [
       { href: "/articles/mandatory-food-labels", label: "延伸閱讀：包裝食品的強制標示" },
       { href: "/entities/gmo-food-labeling", label: "接著讀：基因改造食品標示的適用範圍" },
       { href: "/topics/food-labeling", label: "回到食品標示與消費選擇主題" },
+    ],
+  },
+  {
+    slug: "tap-traceability",
+    typeLabel: "驗證標章",
+    title: "產銷履歷怎麼查？用追溯碼或掃碼，再看懂查到的是什麼",
+    introduction: "產銷履歷標籤上的追溯碼可以查到這批產品由誰生產、驗證了哪個品項、由哪個機構驗證，以及證書何時到期。查之前先知道它驗證的範圍，才不會把查詢結果讀成品質或有機保證。",
+    sections: [
+      {
+        id: "how-to-look-up",
+        title: "第一步：用追溯碼或二維條碼查詢",
+        paragraphs: [
+          "通過產銷履歷驗證的產品，可標示 TAP 標章、追溯碼與驗證機構名稱。農業部產銷履歷農產品資訊網（taft.moa.gov.tw）提供消費者查詢：輸入標籤上的追溯碼，或用手機掃描標籤上的二維條碼，就能看到該批產品的履歷資料。",
+        ],
+        steps: [
+          "在包裝上找到產銷履歷標章、追溯碼與驗證機構名稱。",
+          "到產銷履歷農產品資訊網輸入追溯碼，或用手機直接掃描標籤上的二維條碼。",
+          "核對查詢結果中的農產品經營者名稱、驗證品項、驗證機構，以及驗證證書的有效期間；證書已過期或品項對不上，就值得向賣方詢問。",
+        ],
+        sourceIds: ["tap-lookup"],
+      },
+      {
+        id: "what-it-certifies",
+        title: "第二步：知道查到的是什麼、不是什麼",
+        paragraphs: [
+          "產銷履歷驗證的是生產過程：業者須在資訊管理系統留存生產階段、作業時間、原料來源與出貨等紀錄，符合台灣良好農業規範（TGAP），並由第三方驗證機構現場稽核。現行要求依《產銷履歷農產品驗證基準》。",
+          "它不要求栽培或飼養方式達到有機規範。有機農產品標章依《有機農業促進法》另行驗證，兩者驗證基準、法源與標章圖樣都不同；一項農產品可以只取得其中一種，也可以兩種都取得。",
+        ],
+        sourceIds: ["tap-portal", "organic-act"],
+      },
+    ],
+    questions: [
+      { question: "台灣的產銷履歷制度是什麼？", answer: "產銷履歷（TAP）是台灣的農產品驗證制度：業者須留存生產與出貨等可追溯的紀錄、符合台灣良好農業規範（TGAP），並由第三方驗證機構稽核；通過驗證的產品可標示 TAP 標章、追溯碼與驗證機構名稱。" },
+      { question: "產銷履歷可以怎麼查？", answer: "到產銷履歷農產品資訊網（taft.moa.gov.tw）輸入標籤上的追溯碼，或用手機掃描標籤上的二維條碼，可查到農產品經營者名稱、驗證品項、驗證機構與驗證證書有效期間。" },
+      { question: "有產銷履歷，就代表是有機的嗎？", answer: "不代表。產銷履歷驗證的是生產紀錄可追溯、符合 TGAP，不要求達到有機規範；有機要看有機農產品標章，兩者是不同的驗證制度。" },
+    ],
+    links: [
+      { href: "/entities/organic-certification-mark", label: "對照：有機農產品標章怎麼驗證？" },
+      { href: "/entities/egg-shell-code-label", label: "延伸：雞蛋蛋殼上的溯源編碼怎麼看" },
+      { href: "/topics/food-production", label: "回到食品生產與飼養方式主題" },
+    ],
+  },
+  {
+    slug: "sodium-intake-reference",
+    typeLabel: "參考數值",
+    title: "成人每天鈉攝取上限是多少？先分清楚三個常被混用的數字",
+    introduction: "台灣沒有訂定鈉的「上限攝取量」（UL）。常見的 2300、2000、2400 毫克分別來自三份文件、三種用途；回答「每天最多吃多少鈉」之前，要先知道引用的是哪一個。",
+    sections: [
+      {
+        id: "three-numbers",
+        title: "第一步：三個數字各自從哪裡來",
+        paragraphs: [
+          "國健署《國人膳食營養素參考攝取量》第八版的鈉章節（截至 2026-09-15 仍為草案）明文未訂定鈉的上限攝取量，理由是缺乏健康族群高鈉攝取之毒理學風險證據；它訂的是以降低慢性病風險為目標的 CDRR。把 2300 毫克稱為「上限」是常見誤植。",
+        ],
+        table: {
+          caption: "台灣官方文件中與鈉有關的三個數字",
+          columns: ["數字", "出處", "用途"],
+          rows: [
+            ["2300 毫克／日（10 歲以上與成人）", "國健署 DRIs 第八版鈉章節（草案）", "CDRR：降低慢性病風險的建議攝取量，不是安全上限"],
+            ["2000 毫克", "食藥署《包裝食品營養標示應遵行事項》附表一", "四歲以上族群的鈉每日參考值，用來計算營養標示上的百分比"],
+            ["2400 毫克（即鹽 6 公克）", "衛福部衛教頁「減鈉飲食更健康」（民國 99 年建檔）", "衛教建議：成人每日鈉總攝取量不宜超過此值"],
+          ],
+        },
+        sourceIds: ["sodium-dris-draft", "nutrition-label-rules", "sodium-mohw"],
+      },
+      {
+        id: "cdrr-by-age",
+        title: "第二步：不同年齡的 CDRR",
+        paragraphs: [
+          "DRIs 第八版鈉章節（草案）對 1 歲以上訂 CDRR，對嬰兒則訂足夠攝取量（AI：0–6 個月 100 毫克／日、7–12 個月 320 毫克／日）。",
+        ],
+        table: {
+          caption: "鈉的 CDRR（毫克／日，DRIs 第八版草案）",
+          columns: ["年齡", "CDRR"],
+          rows: [
+            ["1–3 歲", "1300"],
+            ["4–6 歲", "1700"],
+            ["7–9 歲", "2000"],
+            ["10 歲以上與成人", "2300"],
+          ],
+        },
+        sourceIds: ["sodium-dris-draft"],
+      },
+    ],
+    questions: [
+      { question: "成人每天鈉攝取上限是多少？", answer: "嚴格來說，台灣沒有訂定鈉的上限攝取量（UL）。成人可參考的有兩個：國健署 DRIs 第八版鈉章節（草案）的 CDRR 2300 毫克／日，以及衛福部衛教頁「成人每日鈉總攝取量不宜超過 2400 毫克（即鹽 6 公克）」。營養標示上的 2000 毫克是標示計算用的參考值，不是攝取建議。" },
+      { question: "2400 毫克鈉等於多少鹽？", answer: "依衛福部衛教頁「減鈉飲食更健康」，2400 毫克鈉即鹽 6 公克。" },
+      { question: "營養標示上鈉的每日參考值 2000 毫克，是建議攝取量嗎？", answer: "不是。那是食藥署營養標示規定中四歲以上族群的鈉每日參考值，用來換算標示上的百分比，跟 DRIs 的 CDRR、衛教頁的 2400 毫克分屬不同用途。" },
+    ],
+    links: [
+      { href: "/entities/nutrition-facts-label", label: "延伸：營養標示上的鈉怎麼換算成實吃份量" },
+      { href: "/articles/eating-out-balanced-ordering", label: "延伸：外食族怎麼點比較均衡" },
+      { href: "/topics/nutrition-and-eating-out", label: "回到外食與營養攝取主題" },
     ],
   },
 ];
