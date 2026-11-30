@@ -338,7 +338,8 @@ function renderObservationSiteSection(site, snapshot, result, config, freshest) 
   return lines;
 }
 
-export function renderReport(bySite, skippedSites, config, latestGeoJob) {
+// geoHistory：近期已完成的 CitationBatchJob（由新到舊），供 GEO 趨勢與前後期比較。
+export function renderReport(bySite, skippedSites, config, latestGeoJob, geoHistory = []) {
   const lines = [];
   lines.push('# 潤讀成長機會週報');
   lines.push('');
@@ -374,7 +375,15 @@ export function renderReport(bySite, skippedSites, config, latestGeoJob) {
   }
 
   if (latestGeoJob) {
-    lines.push(...renderGeoSection(latestGeoJob));
+    // fan-out 子搜尋比對用：任一站在 GSC 有曝光的搜尋詞都算潤讀有承接。
+    const gscQueries = bySite.flatMap((s) => (s.snapshot.rawRows?.byQuery ?? []).map((r) => r.query));
+    lines.push(
+      ...renderGeoSection(latestGeoJob, {
+        history: geoHistory,
+        categories: config.citationSourceCategories ?? [],
+        gscQueries,
+      })
+    );
   }
 
   return lines.join('\n');
@@ -435,12 +444,15 @@ async function main() {
 
     // Phase 4：撿最新一筆已完成的 GEO citation batch job（若有）。查無資料是
     // 正常情況（Phase 4 尚未跑過、或本週還在等 batch job 完成），不當成錯誤。
-    const latestGeoJob = await prisma.citationBatchJob.findFirst({
+    // 多撈幾期供 GEO 章節畫趨勢、比較前後期引用變化。
+    const geoHistory = await prisma.citationBatchJob.findMany({
       where: { status: 'completed' },
       orderBy: { completedAt: 'desc' },
+      take: 8,
     });
+    const latestGeoJob = geoHistory[0] ?? null;
 
-    const report = renderReport(bySite, skippedSites, config, latestGeoJob);
+    const report = renderReport(bySite, skippedSites, config, latestGeoJob, geoHistory);
     const endDate = bySite.reduce((max, s) => (s.snapshot.endDate > max ? s.snapshot.endDate : max), bySite[0].snapshot.endDate);
     const startDate = bySite.reduce((min, s) => (s.snapshot.startDate < min ? s.snapshot.startDate : min), bySite[0].snapshot.startDate);
 

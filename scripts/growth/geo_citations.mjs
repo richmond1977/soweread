@@ -13,6 +13,13 @@
 //   node scripts/growth/geo_citations.mjs              # 全部題目，寫入資料庫
 //   node scripts/growth/geo_citations.mjs --dry-run    # 不寫資料庫，印出結果
 //   node scripts/growth/geo_citations.mjs --limit 2    # 只問前 N 題（驗證額度用）
+//   node scripts/growth/geo_citations.mjs --replay     # 用保存的原始證據重算歷史資料（預覽，不寫入）
+//   node scripts/growth/geo_citations.mjs --replay --apply   # 同上並寫回資料庫
+//
+// 每題的回答全文、來源、fan-out 子查詢與模型版本存在 resultsJson.evidence（只進 Neon，
+// 不進這個 public repo）。改了判定規則（lib/geo-citations.mjs 的 ANALYSIS_VERSION）或
+// config 的品牌詞後，用 --replay 重算，不必再付費重問 Gemini。--replay 不呼叫 API，
+// 不需要 GEMINI_API_KEY。
 //
 // 缺 GEMINI_API_KEY 時警告後 exit 0，讓週報流程照常往下跑。
 // 全部題目都失敗（多半是額度或計費問題）時 exit 1 且不寫資料庫，不交出一張
@@ -21,10 +28,42 @@
 import './lib/env.mjs';
 import { loadGrowthConfig, loadCitationQueries } from './lib/load-config.mjs';
 import { askGroundedMany, getCitationModel } from './lib/gemini-grounded.mjs';
-import { summarizeCitations, topCompetitorDomains } from './lib/geo-citations.mjs';
+import { summarizeCitations, topCompetitorDomains, buildEvidence, replaySummary } from './lib/geo-citations.mjs';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
+
+if (args.includes('--replay')) {
+  await replay({ apply: args.includes('--apply') });
+  process.exit(0);
+}
+
+async function replay({ apply }) {
+  const config = loadGrowthConfig();
+  const { PrismaClient } = await import('@prisma/client');
+  const prisma = new PrismaClient();
+  try {
+    const jobs = await prisma.citationBatchJob.findMany({ where: { status: 'completed' }, orderBy: { completedAt: 'asc' } });
+    let replayed = 0;
+    for (const job of jobs) {
+      const next = replaySummary(job, { brandTerms: config.brandTerms });
+      if (!next) {
+        console.log(`  · ${job.id}：沒有保存原始證據，無法重算（略過）`);
+        continue;
+      }
+      const prev = job.resultsJson;
+      console.log(
+        `  ${apply ? '✔' : '○'} ${job.id}：引用 ${prev.citedCount} → ${next.citedCount}、提及 ${prev.mentionedCount} → ${next.mentionedCount}` +
+          `（判定版本 ${prev.analysisVersion ?? 1} → ${next.analysisVersion}）`
+      );
+      if (apply) await prisma.citationBatchJob.update({ where: { id: job.id }, data: { resultsJson: next } });
+      replayed += 1;
+    }
+    console.log(`${apply ? '已重算並寫回' : '預覽（加 --apply 才寫回）'}：${replayed}/${jobs.length} 筆。`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
 const limitIndex = args.indexOf('--limit');
 const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) : null;
 if (limit !== null && (!Number.isInteger(limit) || limit < 1)) {
@@ -52,6 +91,8 @@ for (const q of summary.perQuery) {
   console.log(`  ${mark} ${q.id} ${q.query}${q.error ? `（${q.error.slice(0, 120)}）` : `［${q.sourceDomains.slice(0, 4).join('、')}］`}`);
 }
 console.log(`作答 ${summary.answeredCount}/${summary.totalQueries}、引用 ${summary.citedCount}、提及 ${summary.mentionedCount}`);
+const fanoutCount = summary.perQuery.reduce((n, q) => n + q.fanoutQueries.length, 0);
+console.log(`記錄 fan-out 子查詢 ${fanoutCount} 筆`);
 const top = topCompetitorDomains(summary.perQuery, { limit: 5 });
 if (top.length) console.log(`最常被引用的其他網域：${top.map(([d, n]) => `${d}（${n}）`).join('、')}`);
 
@@ -76,7 +117,7 @@ try {
       batchJobId: `sync-${stamp}`,
       status: 'completed',
       queriesJson: queries,
-      resultsJson: summary,
+      resultsJson: { ...summary, evidence: buildEvidence(queries, results) },
       submittedAt,
       completedAt,
     },
