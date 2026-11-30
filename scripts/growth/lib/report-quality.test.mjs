@@ -112,3 +112,84 @@ test('renderReport：轉址造成的互搶另外說明、小額點擊落差只�
   assert.match(report, /另有 1 個詞（蔥產季）CTR 也低於基準，但基準差額不到 3/);
   assert.match(report, /\*\*依提問意圖\*\*/);
 });
+
+// ── 2026-11-30 第二輪驗收 ──────────────────────────────────────────────
+
+import { diagnoseQueries, buildPageIndex } from './geo-citations.mjs';
+import { buildDecisions } from './decision-summary.mjs';
+
+const K = 'https://knowledge.soweread.com';
+const grounded = (perQuery, completedAt, citedCount = 0) => ({
+  completedAt: new Date(completedAt),
+  resultsJson: { method: 'grounded', model: 'm', totalQueries: perQuery.length, answeredCount: perQuery.length, citedCount, mentionedCount: 0, byCluster: {}, perQuery },
+});
+
+test('diagnoseQueries：Gemini 沒有上網查的題目不判成「有頁但沒被選用」', () => {
+  const queries = [{ id: 'has', targetPages: [`${K}/a`] }, { id: 'none', targetPages: [] }];
+  const pageIndex = buildPageIndex([{ coverage: { results: [{ url: `${K}/a`, verdict: 'PASS' }] } }]);
+  const perQuery = [
+    { id: 'has', query: 'q1', answered: true, cited: false, sourceDomains: [] },
+    { id: 'none', query: 'q2', answered: true, cited: false, sourceDomains: [] },
+  ];
+  const d = Object.fromEntries(diagnoseQueries(perQuery, queries, { pageIndex, categories: config.citationSourceCategories }).map((x) => [x.id, x]));
+  assert.equal(d.has.code, 'no-search');
+  assert.equal(d.has.label, 'Gemini 沒有上網查');
+  // 沒有對應頁時仍先說缺頁，並註明這次也沒查。
+  assert.equal(d.none.code, 'no-page');
+  assert.equal(d.none.detail, 'Gemini 這次也沒有上網查');
+});
+
+test('renderGeoSection：另列有上網查的題目引用率；趨勢與前後期比較同一天只算最後一次', () => {
+  const q = (id, cited, sourceDomains) => ({ id, query: id, answered: true, cited, sourceDomains, ownSources: [] });
+  const latest = grounded([q('a', true, ['soweread.com']), q('b', false, ['fda.gov.tw']), q('c', false, []), q('d', false, [])], '2026-12-07T03:00:00Z', 1);
+  const sameDayEarlier = grounded([q('a', false, ['x.tw']), q('b', true, ['soweread.com']), q('c', false, []), q('d', false, [])], '2026-12-07T01:00:00Z', 1);
+  const lastWeekLate = grounded([q('a', false, ['x.tw']), q('b', false, ['y.tw']), q('c', false, []), q('d', false, [])], '2026-11-30T11:40:00Z');
+  const lastWeekEarly = grounded([q('a', true, ['soweread.com']), q('b', false, []), q('c', false, []), q('d', false, [])], '2026-11-30T10:40:00Z', 1);
+  const md = renderGeoSection(latest, { history: [latest, sameDayEarlier, lastWeekLate, lastWeekEarly] }).join('\n');
+  assert.match(md, /\*\*有上網查的題目\*\*：2\/4 題，其中引用潤讀 1 題（50\.0%）/);
+  const trendRows = md.split('\n').filter((l) => /^\| 2026-/.test(l));
+  assert.deepEqual(trendRows.map((l) => l.split(' | ')[0]), ['| 2026-11-30', '| 2026-12-07']);
+  assert.match(trendRows[0], /\| 2 \| 0（0\.0%）/, '11-30 取當天最後一次（2 題有查、0 引用）');
+  // 前後期比較跟上一「天」的最後一次比，不跟同日早上那次比。
+  assert.match(md, /與上一期（2026-11-30）相比/);
+  assert.match(md, /新被引用（1）：a/);
+});
+
+test('renderGeoSection：同一天跑多次時不顯示趨勢與前後期比較', () => {
+  const q = { id: 'a', query: 'a', answered: true, cited: false, sourceDomains: ['x.tw'], ownSources: [] };
+  const a = grounded([q], '2026-11-30T11:40:00Z');
+  const b = grounded([q], '2026-11-30T10:40:00Z');
+  const md = renderGeoSection(a, { history: [a, b] }).join('\n');
+  assert.match(md, /目前只有 1 期資料/);
+  assert.doesNotMatch(md, /與上一期/);
+  // 全部題目都有上網查時不另列。
+  assert.doesNotMatch(md, /有上網查的題目/);
+});
+
+test('buildDecisions：有進行中實驗的頁面不列為改善或改標題候選', () => {
+  const s = {
+    site: { site: 'growth', label: '成長站', domain: K },
+    snapshot: { startDate: '2026-11-01', endDate: '2026-11-28', rawRows: {} },
+    result: {
+      striking: [
+        { query: '豐富化籠飼', page: `${K}/entities/enriched-cage`, impressions: 161, clicks: 0, position: 5.9, opportunity: 143 },
+        { query: '防疫一體', page: `${K}/entities/one-health/`, impressions: 21, clicks: 0, position: 3.6, opportunity: 22 },
+        { query: '食安法第22條', page: `${K}/articles/mandatory-food-labels`, impressions: 18, clicks: 0, position: 5.4, opportunity: 16 },
+      ],
+      ctrGap: [{ query: '防疫一體', page: `${K}/entities/one-health`, impressions: 21, clicks: 0, ctr: 0, position: 3.6, expectedCtr: 0.07, missedClicks: 5 }],
+      content: [],
+    },
+    signals: {
+      declines: [],
+      experiments: [
+        { status: 'running', page: '/entities/enriched-cage', changedAt: '2026-11-20', reviewAfterDays: 28 },
+        { status: 'running', page: '/entities/one-health', changedAt: '2026-11-25', reviewAfterDays: 28 },
+        { status: 'keep', page: '/articles/mandatory-food-labels', changedAt: '2026-10-01', reviewAfterDays: 28 },
+      ],
+    },
+  };
+  const d = buildDecisions([s], config, {}, { today: '2026-11-30' });
+  assert.deepEqual(d.map((x) => x.kind), ['striking']);
+  // 已決定（keep）的實驗不擋。
+  assert.match(d[0].title, /mandatory-food-labels/);
+});

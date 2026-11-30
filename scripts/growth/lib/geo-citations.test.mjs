@@ -230,8 +230,8 @@ test('renderGeoSection：趨勢、前後期變化、來源類型、fan-out', asy
     ),
   };
   const md = renderGeoSection(job, { history: [job, prevJob], categories: CATEGORIES, gscQueries: ['亞硝酸鹽致癌'] }).join('\n');
-  assert.match(md, /\| 2026-11-23 \| 2\/2 \| 1（50\.0%）/);
-  assert.match(md, /\| 2026-11-30 \| 2\/2 \| 1（50\.0%）/);
+  assert.match(md, /\| 2026-11-23 \| 2\/2 \| 2 \| 1（50\.0%）/);
+  assert.match(md, /\| 2026-11-30 \| 2\/2 \| 2 \| 1（50\.0%）/);
   assert.match(md, /新被引用（1）：MRL 是什麼？/);
   assert.match(md, /不再被引用（1）：亞硝酸鹽安全嗎？/);
   assert.match(md, /\| 百科 \| 1 \| 50\.0% \|/);

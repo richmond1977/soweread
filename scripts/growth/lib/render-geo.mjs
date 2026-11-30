@@ -28,20 +28,36 @@ function escapeCell(s) {
 
 const ymd = (d) => new Date(d).toISOString().slice(0, 10);
 
+/** 有上網查的題目數：作答時至少有一個 grounding 來源。沒有來源的題目不可能引用任何網站。 */
+export function searchedCount(r) {
+  return (r.perQuery ?? []).filter((q) => q.answered && (q.sourceDomains ?? []).length > 0).length;
+}
+
+// 一天只算一期：同一天手動重跑多次時取最後一次，避免趨勢表和前後期比較變成同日抽樣比較。
+// history 由新到舊，所以每天第一個出現的就是當天最後一次。
+function onePerDay(job, history) {
+  const seen = new Set();
+  return history
+    .filter((h) => h.resultsJson?.method === 'grounded' && new Date(h.completedAt) <= new Date(job.completedAt))
+    .filter((h) => {
+      const day = ymd(h.completedAt);
+      if (seen.has(day)) return false;
+      seen.add(day);
+      return true;
+    });
+}
+
 // 近幾期的引用率／提及率。history 由新到舊，渲染時改成由舊到新。
 function renderTrend(job, history) {
-  const rows = history
-    .filter((h) => h.resultsJson?.method === 'grounded' && new Date(h.completedAt) <= new Date(job.completedAt))
-    .slice(0, TREND_WEEKS)
-    .reverse();
-  if (rows.length < 2) return ['_趨勢：目前只有 1 期資料，下一期起顯示。_', ''];
-  const lines = ['**近期趨勢**（每期單次抽樣，看方向不看單期起伏）：', ''];
-  lines.push('| 執行日 | 作答 | 引用 | 提及 | 模型 |');
-  lines.push('|---|--:|--:|--:|---|');
+  const rows = onePerDay(job, history).slice(0, TREND_WEEKS).reverse();
+  if (rows.length < 2) return ['_趨勢：目前只有 1 期資料，下一期起顯示（同一天重跑只算最後一次）。_', ''];
+  const lines = ['**近期趨勢**（每期單次抽樣，看方向不看單期起伏；同一天重跑只算最後一次）：', ''];
+  lines.push('| 執行日 | 作答 | 有上網查 | 引用 | 提及 | 模型 |');
+  lines.push('|---|--:|--:|--:|--:|---|');
   for (const h of rows) {
     const x = h.resultsJson;
     lines.push(
-      `| ${ymd(h.completedAt)} | ${x.answeredCount}/${x.totalQueries} | ${x.citedCount}（${fmtPct(x.citedCount, x.answeredCount)}） | ` +
+      `| ${ymd(h.completedAt)} | ${x.answeredCount}/${x.totalQueries} | ${searchedCount(x)} | ${x.citedCount}（${fmtPct(x.citedCount, x.answeredCount)}） | ` +
         `${x.mentionedCount}（${fmtPct(x.mentionedCount, x.answeredCount)}） | ${escapeCell(x.model)} |`
     );
   }
@@ -50,9 +66,7 @@ function renderTrend(job, history) {
 }
 
 function renderChanges(job, r, history) {
-  const prev = history.find(
-    (h) => h.resultsJson?.method === 'grounded' && new Date(h.completedAt) < new Date(job.completedAt)
-  );
+  const prev = onePerDay(job, history).find((h) => ymd(h.completedAt) < ymd(job.completedAt));
   if (!prev) return [];
   const { gained, lost } = compareCitations(prev.resultsJson.perQuery, r.perQuery);
   const lines = [`**與上一期（${ymd(prev.completedAt)}）相比**：`, ''];
@@ -178,6 +192,16 @@ function renderGrounded(job, r, { history = [], categories = [], gscQueries = []
       (r.answeredCount < r.totalQueries ? `・另有 ${r.totalQueries - r.answeredCount} 題無回應` : '')
   );
   lines.push('');
+  // Gemini 每題自己決定要不要上網查；沒查的題目任何網站都不會被引用，所以另列
+  // 「有上網查的題目裡被引用幾題」，比較能反映內容本身的競爭力。
+  const searched = searchedCount(r);
+  if (searched < r.answeredCount) {
+    lines.push(
+      `**有上網查的題目**：${searched}/${r.answeredCount} 題，其中引用潤讀 ${r.citedCount} 題（${fmtPct(r.citedCount, searched)}）。` +
+        `另外 ${r.answeredCount - searched} 題 Gemini 直接用模型知識回答、沒有參考任何網站；要不要搜尋由 Gemini 每次自己決定，這也是每期數字浮動的主因之一。`
+    );
+    lines.push('');
+  }
   lines.push(...renderTrend(job, history));
   lines.push(...renderChanges(job, r, history));
 

@@ -299,6 +299,7 @@ export const AUTHORITY_HELD_SHARE = 0.5;
 export const DIAGNOSIS = {
   'no-page': { label: '沒有對應頁', action: '評估要不要寫一頁直接回答這題（可參考 AI 拆出的子搜尋）' },
   'page-missing': { label: '對應頁不在 sitemap', action: '確認頁面有沒有發布；沒發布就先發布，或改填已上線的頁面' },
+  'no-search': { label: 'Gemini 沒有上網查', action: '這次直接用模型知識回答，沒有參考任何網站；不能據此判斷頁面好壞，看下一期' },
   'not-indexed': { label: '對應頁未收錄', action: '先處理收錄：GSC 要求建立索引、從已收錄頁面加內部連結' },
   'authority-held': { label: '答案被官方來源佔據', action: '不必硬拚取代官方；頁面引用官方原文並補上實務解讀' },
   'not-selected': { label: '有頁但沒被選用', action: '檢查頁面開頭是否直接回答這一題（結論句、定義句、資料來源）' },
@@ -363,7 +364,8 @@ function authorityShare(sourceDomains, categories, opts) {
 
 /**
  * 每一題沒被引用的原因。依序判定，第一個成立的勝出：
- *   沒有對應頁 → 對應頁全都不在 sitemap → 上線的對應頁都未收錄 → 作答依據過半是權威來源 → 有頁但沒被選用。
+ *   沒有對應頁 → 對應頁全都不在 sitemap → Gemini 沒有上網查（沒有任何來源）→ 上線的對應頁都未收錄
+ *   → 作答依據過半是權威來源 → 有頁但沒被選用。
  * 收錄狀態查不到（沒抽到、或頁面在沒做收錄檢查的站）時不判未收錄，detail 會註明。
  * @param {object[]} perQuery CitationBatchJob.resultsJson.perQuery
  * @param {Array<{id: string, intent?: string, targetPages?: string[]}>} queries config.citationQueries（取目前設定，不必 replay）
@@ -392,10 +394,15 @@ export function diagnoseQueries(perQuery, queries = [], { pageIndex = new Map(),
     let detail;
     if (pages.length === 0) {
       code = 'no-page';
-      detail = share !== null && share >= AUTHORITY_HELD_SHARE ? '作答依據以官方來源為主' : '';
+      detail = share === null ? 'Gemini 這次也沒有上網查' : share >= AUTHORITY_HELD_SHARE ? '作答依據以官方來源為主' : '';
     } else if (live.length === 0) {
       code = 'page-missing';
       detail = '該站 sitemap 全數抽驗都沒有這些網址（可能未發布或網址填錯）';
+    } else if (share === null) {
+      // 沒有任何 grounding 來源＝Gemini 直接用模型知識回答，沒去搜尋，任何網站都不可能被引用。
+      // 這種題目不能拿來判斷頁面好壞；要不要搜尋由 Gemini 每次自己決定，下一期可能就會查。
+      code = 'no-search';
+      detail = '';
     } else if (known.length === live.length && known.every((p) => !p.indexed)) {
       code = 'not-indexed';
       detail = [...new Set(known.map((p) => p.coverageState).filter(Boolean))].join('、');

@@ -99,8 +99,22 @@ export function buildDecisions(bySite, config, { diagnoses = [] } = {}, { today 
     });
   }
 
+  // 有進行中實驗的頁面先別動：改了會污染實驗的前後比較。實驗的 page 是路徑，GSC 的 page 是完整網址。
+  const pathKey = (url) => {
+    try {
+      return decodeURI(new URL(url, 'https://x.invalid').pathname).replace(/\/+$/, '') || '/';
+    } catch {
+      return String(url);
+    }
+  };
+  const experimenting = new Set(
+    editable.flatMap((s) => (s.signals?.experiments ?? []).filter((e) => e.status === 'running').map((e) => `${s.site.site}|${pathKey(e.page)}`))
+  );
+  const free = ({ s, r }) => !r.page || !experimenting.has(`${s.site.site}|${pathKey(r.page)}`);
+
   const ctrGap = editable
     .flatMap((s) => (s.result?.ctrGap ?? []).map((r) => ({ s, r })))
+    .filter(free)
     .sort((a, b) => b.r.missedClicks - a.r.missedClicks || b.r.impressions - a.r.impressions);
   if (ctrGap.length) {
     const { s, r } = ctrGap[0];
@@ -116,6 +130,7 @@ export function buildDecisions(bySite, config, { diagnoses = [] } = {}, { today 
   const striking = editable
     .flatMap((s) => (s.result?.striking ?? []).map((r) => ({ s, r })))
     .filter(({ r }) => !usedQueries.has(r.query))
+    .filter(free)
     .sort((a, b) => b.r.opportunity - a.r.opportunity || b.r.impressions - a.r.impressions);
   if (striking.length) {
     const { s, r } = striking[0];
