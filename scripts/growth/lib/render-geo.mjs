@@ -10,7 +10,7 @@
 //
 // 若沒有已完成的 job，呼叫端（analyze.mjs）就整段不放這個章節——不渲染空章節。
 
-import { topCompetitorDomains, compareCitations, sourceCategoryShare, fanoutCoverage } from './geo-citations.mjs';
+import { topCompetitorDomains, compareCitations, sourceCategoryShare, fanoutCoverage, diagnoseQueries, DIAGNOSIS } from './geo-citations.mjs';
 
 const FANOUT_MAX_QUESTIONS = 12;
 const FANOUT_MAX_PER_QUESTION = 5;
@@ -112,7 +112,55 @@ function renderFanout(r, gscQueries) {
   return lines;
 }
 
-function renderGrounded(job, r, { history = [], categories = [], gscQueries = [] } = {}) {
+function shortUrl(url) {
+  return String(url ?? '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+}
+
+// 依題庫的 intent 欄位分組，看哪一類問題比較難被引用。題庫沒填 intent 就不列。
+function renderIntent(r, queries) {
+  const intentOf = new Map(queries.map((q) => [q.id, q.intent]));
+  const stats = new Map();
+  for (const q of r.perQuery ?? []) {
+    const intent = intentOf.get(q.id);
+    if (!intent || !q.answered) continue;
+    const s = stats.get(intent) ?? { answered: 0, cited: 0 };
+    s.answered += 1;
+    if (q.cited) s.cited += 1;
+    stats.set(intent, s);
+  }
+  if (stats.size === 0) return [];
+  const lines = ['| 提問意圖 | 引用 |', '|---|--:|'];
+  for (const [intent, s] of stats) lines.push(`| ${escapeCell(intent)} | ${s.cited}/${s.answered}（${fmtPct(s.cited, s.answered)}） |`);
+  lines.push('');
+  return lines;
+}
+
+function renderDiagnosis(diagnoses) {
+  if (diagnoses.length === 0) return [];
+  const lines = ['**沒被引用的原因**（規則判定，依序檢查：有沒有對應頁 → 對應頁收錄了沒 → 答案是否被官方來源佔據）：', ''];
+  lines.push('| 原因 | 題數 | 建議方向 |');
+  lines.push('|---|--:|---|');
+  for (const [code, d] of Object.entries(DIAGNOSIS)) {
+    const n = diagnoses.filter((x) => x.code === code).length;
+    if (n) lines.push(`| ${d.label} | ${n} | ${d.action} |`);
+  }
+  lines.push('');
+  lines.push('| 題目 | 原因 | 對應頁 | 說明 |');
+  lines.push('|---|---|---|---|');
+  for (const x of diagnoses) {
+    const pages = x.pages.length ? x.pages.map((p) => escapeCell(shortUrl(p.url))).join('<br>') : '—';
+    lines.push(`| ${escapeCell(x.query)} | ${x.label} | ${pages} | ${escapeCell(x.detail) || '—'} |`);
+  }
+  lines.push('');
+  lines.push(
+    '_對應頁取自 config/growth.json 的 citationQueries[].targetPages，新增或改寫文章後要回來補。' +
+      '收錄狀態來自各站本期的 URL Inspection 抽驗，沒抽到的頁面記為未知、不判未收錄。_'
+  );
+  lines.push('');
+  return lines;
+}
+
+function renderGrounded(job, r, { history = [], categories = [], gscQueries = [], queries = [], pageIndex } = {}) {
   const lines = [];
   lines.push('## 🤖 GEO：AI 引用能見度');
   lines.push('');
@@ -160,6 +208,8 @@ function renderGrounded(job, r, { history = [], categories = [], gscQueries = []
     lines.push('**Gemini 最常拿來當依據的其他網域**（出現題數）：' + top.map(([d, n]) => `${escapeCell(d)}（${n}）`).join('、'));
     lines.push('');
   }
+  lines.push(...renderIntent(r, queries));
+  lines.push(...renderDiagnosis(diagnoseQueries(r.perQuery, queries, { pageIndex, categories })));
   lines.push(...renderSourceCategories(r, categories));
   lines.push(...renderFanout(r, gscQueries));
 
@@ -207,9 +257,10 @@ function renderLegacy(job, r) {
 
 /**
  * @param {{resultsJson: object, completedAt: Date, batchJobId: string}} job 已完成的 CitationBatchJob
- * @param {{history?: object[], categories?: Array<{label: string, domains: string[]}>, gscQueries?: string[]}} [ctx]
+ * @param {{history?: object[], categories?: Array<{label: string, domains: string[]}>, gscQueries?: string[], queries?: object[], pageIndex?: Map}} [ctx]
  *   history：近期已完成的 job（由新到舊，可含 job 本身），用於趨勢與前後期比較；
- *   categories：config.citationSourceCategories；gscQueries：各站 GSC 搜尋詞，用於 fan-out 比對。
+ *   categories：config.citationSourceCategories；gscQueries：各站 GSC 搜尋詞，用於 fan-out 比對；
+ *   queries：config.citationQueries（intent／targetPages）；pageIndex：buildPageIndex() 的收錄與頁面曝光查表。
  * @returns {string[]} 要接在週報 Markdown 後面的行陣列
  */
 export function renderGeoSection(job, ctx = {}) {

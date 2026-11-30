@@ -257,3 +257,120 @@ export function topCompetitorDomains(perQuery, { ownDomains = OWN_DOMAINS, limit
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
 }
+
+// ── 沒被引用的原因判定（PDF 的 H1–H6 簡化成四類，套用到潤讀現有資料）──────────
+
+/** 視為「官方／權威」的來源類型（對應 config.citationSourceCategories 的 label）。 */
+export const AUTHORITY_CATEGORIES = ['政府與官方', '學術與研究', '百科'];
+
+/** 判定「答案被官方來源佔據」的門檻：作答依據的網域裡，權威類至少佔這個比例。 */
+export const AUTHORITY_HELD_SHARE = 0.5;
+
+export const DIAGNOSIS = {
+  'no-page': { label: '沒有對應頁', action: '評估要不要寫一頁直接回答這題（可參考 AI 拆出的子搜尋）' },
+  'not-indexed': { label: '對應頁未收錄', action: '先處理收錄：GSC 要求建立索引、從已收錄頁面加內部連結' },
+  'authority-held': { label: '答案被官方來源佔據', action: '不必硬拚取代官方；頁面引用官方原文並補上實務解讀' },
+  'not-selected': { label: '有頁但沒被選用', action: '檢查頁面開頭是否直接回答這一題（結論句、定義句、資料來源）' },
+};
+
+/** 比對用的網址形式：小寫主機、去 www、去查詢字串與結尾斜線。 */
+export function normalizePageUrl(url) {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase().replace(/^www\./, '');
+    const path = decodeURI(u.pathname).replace(/\/+$/, '') || '/';
+    return `${host}${path}`;
+  } catch {
+    return String(url ?? '').trim().toLowerCase();
+  }
+}
+
+/**
+ * 把各站最新 GrowthSnapshot 的收錄檢查與頁面曝光合成一張查表。
+ * indexed：true／false＝URL Inspection 有查到；沒抽到的頁面不放（查表回傳 undefined）。
+ * @param {Array<{coverage?: object, rawRows?: object}>} snapshots
+ * @returns {Map<string, {indexed?: boolean, coverageState?: string, impressions?: number}>}
+ */
+export function buildPageIndex(snapshots = []) {
+  const index = new Map();
+  const entry = (url) => {
+    const k = normalizePageUrl(url);
+    if (!index.has(k)) index.set(k, {});
+    return index.get(k);
+  };
+  for (const s of snapshots) {
+    for (const r of s?.coverage?.results ?? []) {
+      if (!r?.url || r.error) continue;
+      const e = entry(r.url);
+      e.indexed = r.verdict === 'PASS';
+      e.coverageState = r.coverageState ?? null;
+    }
+    for (const r of s?.rawRows?.byPage ?? []) {
+      if (!r?.page) continue;
+      const e = entry(r.page);
+      e.impressions = (e.impressions ?? 0) + (Number(r.impressions) || 0);
+    }
+  }
+  return index;
+}
+
+function authorityShare(sourceDomains, categories, opts) {
+  const domains = (sourceDomains ?? []).filter(Boolean);
+  if (domains.length === 0) return null;
+  const n = domains.filter((d) => AUTHORITY_CATEGORIES.includes(categorizeDomain(d, categories, opts))).length;
+  return n / domains.length;
+}
+
+/**
+ * 每一題沒被引用的原因。依序判定，第一個成立的勝出：
+ *   沒有對應頁 → 對應頁都查得到且都未收錄 → 作答依據過半是權威來源 → 有頁但沒被選用。
+ * 收錄狀態查不到（沒抽到、或頁面在沒做收錄檢查的站）時不判未收錄，detail 會註明。
+ * @param {object[]} perQuery CitationBatchJob.resultsJson.perQuery
+ * @param {Array<{id: string, intent?: string, targetPages?: string[]}>} queries config.citationQueries（取目前設定，不必 replay）
+ * @param {{pageIndex?: Map, categories?: object[], ownDomains?: string[]}} [ctx]
+ * @returns {Array<{id, query, cluster, intent, code, label, action, detail, pages, authorityShare}>} 只含已作答、未引用的題目
+ */
+export function diagnoseQueries(perQuery, queries = [], { pageIndex = new Map(), categories = [], ownDomains = OWN_DOMAINS } = {}) {
+  const meta = new Map(queries.map((q) => [q.id, q]));
+  const out = [];
+  for (const q of perQuery ?? []) {
+    if (!q.answered || q.cited) continue;
+    const m = meta.get(q.id) ?? {};
+    const pages = (m.targetPages ?? []).map((url) => ({ url, ...(pageIndex.get(normalizePageUrl(url)) ?? {}) }));
+    const share = authorityShare(q.sourceDomains, categories, { ownDomains });
+    const known = pages.filter((p) => typeof p.indexed === 'boolean');
+    const impressions = pages.reduce((s, p) => s + (p.impressions ?? 0), 0);
+
+    let code;
+    let detail;
+    if (pages.length === 0) {
+      code = 'no-page';
+      detail = share !== null && share >= AUTHORITY_HELD_SHARE ? '作答依據以官方來源為主' : '';
+    } else if (known.length === pages.length && known.every((p) => !p.indexed)) {
+      code = 'not-indexed';
+      detail = [...new Set(known.map((p) => p.coverageState).filter(Boolean))].join('、');
+    } else if (share !== null && share >= AUTHORITY_HELD_SHARE) {
+      code = 'authority-held';
+      detail = `權威來源佔作答依據 ${Math.round(share * 100)}%`;
+    } else {
+      code = 'not-selected';
+      const parts = [`對應頁本期 GSC 曝光 ${impressions}`];
+      if (known.length === 0) parts.push('收錄狀態未知（本期抽驗沒查到）');
+      else if (known.length < pages.length) parts.push('部分頁面收錄狀態未知');
+      else if (known.some((p) => !p.indexed)) parts.push('部分頁面未收錄');
+      detail = parts.join('；');
+    }
+    out.push({
+      id: q.id,
+      query: q.query,
+      cluster: q.cluster,
+      intent: m.intent ?? null,
+      code,
+      ...DIAGNOSIS[code],
+      detail,
+      pages,
+      authorityShare: share,
+    });
+  }
+  return out;
+}

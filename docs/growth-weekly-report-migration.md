@@ -81,6 +81,8 @@ Phase 3.5 是 2026-09-07 追加的：成長站當週只有 1 次曝光（而且�
 
 **Phase 4 強化（2026-11-30，參考 AutoRank／Elmo 架構研究）**：`CitationBatchJob.resultsJson` 另存 `evidence`（每題回答全文、完整來源、grounding 子搜尋 `webSearchQueries`、`modelVersion`）與 `analysisVersion`。判定規則或品牌詞改了之後，用 `node scripts/growth/geo_citations.mjs --replay`（預覽）／`--replay --apply`（寫回）以保存的原文重算，不必再付費重問；2026-11-30 前的資料沒有 evidence，無法重算。GEO 章節新增近 8 期趨勢、與上一期相比的引用變化、來源類型分布（`config/growth.json` 的 `citationSourceCategories`），以及未引用題目的子搜尋是否已有 GSC 曝光。資料仍只進 Neon。
 
+**第二批（2026-11-30）**：題庫每題加上 `intent`（定義／比較／安全判斷／法規標準／操作方法）、`source`（需求來源）與 `targetPages`（站上預期回答這題的頁面完整網址，空陣列代表沒有對應頁；初版依 `src/data/growth-content.ts` 與 `src/data/primary-articles.ts` 人工比對，正式站 DB 若有更多頁面要回來補）。GEO 章節新增依意圖分組的引用率，以及「沒被引用的原因」：依序判定沒有對應頁 → 對應頁未收錄（各站本期 URL Inspection 抽驗，沒抽到不判）→ 作答依據過半是政府、學術或百科來源 → 有頁但沒被選用（附對應頁本期 GSC 曝光）。原因每次以目前題庫設定即時判定，改 `targetPages` 不必 replay。週報開頭新增「本週決策摘要」（`scripts/growth/lib/decision-summary.mjs`）：依固定順序（到期實驗 → 下滑警示 → GEO 對應頁未收錄 → 點擊落差 → 既有頁面改善候選 → GEO 缺頁）每類取最大一件，最多 3 件並附依據；僅觀察站不列。
+
 Phase 1 結束即有可用週報。Phase 4 為加值，2026-09-05 起量測的是真實 grounding 引用率（見第 2 節，非代理指標）。
 
 ## 5. 成本
