@@ -47,7 +47,7 @@
     { "id": "cite-a4", "cluster": "食品安全與風險判讀", "query": "農藥檢出就代表這個食品不安全嗎？", "intent": "安全判斷", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/residue-limit-explained", "https://soweread.com/pesticide-residue-produce-washing/"] },
     { "id": "cite-b1", "cluster": "食品添加物", "query": "食品添加物與加工助劑差在哪裡？", "intent": "比較", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-b2", "cluster": "食品添加物", "query": "天然食品就沒有食品添加物嗎？", "intent": "安全判斷", "source": "growth-plan", "targetPages": [] },
-    { "id": "cite-b3", "cluster": "食品添加物", "query": "「無添加」在台灣有法律定義嗎？", "intent": "法規標準", "source": "growth-plan", "targetPages": [] },
+    { "id": "cite-b3", "cluster": "食品添加物", "query": "「無添加」在台灣有法律定義嗎？", "intent": "法規標準", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/no-additive-label-claims"] },
     { "id": "cite-b4", "cluster": "食品添加物", "query": "食品加的亞硝酸鹽安全嗎？", "intent": "安全判斷", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-c1", "cluster": "食品標示", "query": "食品包裝上哪些標示一定要有？", "intent": "法規標準", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/mandatory-food-labels"] },
     { "id": "cite-c2", "cluster": "食品標示", "query": "食品成分表是按照什麼順序排列的？", "intent": "操作方法", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/mandatory-food-labels"] },
@@ -57,12 +57,12 @@
     { "id": "cite-d2", "cluster": "生產與認證", "query": "平飼、放牧、豐富化籠飼與格子籠雞蛋有什麼不同？", "intent": "比較", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/egg-production-systems", "https://knowledge.soweread.com/entities/enriched-cage", "https://soweread.com/cage-free-egg-farming-systems/"] },
     { "id": "cite-d3", "cluster": "生產與認證", "query": "台灣的產銷履歷制度是什麼？可以怎麼查？", "intent": "操作方法", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/entities/tap-traceability"] },
     { "id": "cite-d4", "cluster": "生產與認證", "query": "台灣的 TAP 吉園圃標章代表什麼？", "intent": "定義", "source": "growth-plan", "targetPages": [] },
-    { "id": "cite-e1", "cluster": "營養科學", "query": "什麼是超加工食品（UPF）？", "intent": "定義", "source": "growth-plan", "targetPages": [] },
+    { "id": "cite-e1", "cluster": "營養科學", "query": "什麼是超加工食品（UPF）？", "intent": "定義", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/ultra-processed-foods"] },
     { "id": "cite-e2", "cluster": "營養科學", "query": "反式脂肪跟飽和脂肪對健康的影響有什麼不同？", "intent": "比較", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-e3", "cluster": "營養科學", "query": "精緻糖跟果糖對身體的影響一樣嗎？", "intent": "比較", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-e4", "cluster": "營養科學", "query": "成人每天鈉攝取上限是多少？", "intent": "法規標準", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/entities/sodium-intake-reference"] },
     { "id": "cite-f1", "cluster": "高爭議物質", "query": "嘉磷塞（年年春的主成分）對人體有害嗎？", "intent": "安全判斷", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/entities/glyphosate", "https://soweread.com/glyphosate-in-taiwan/"] },
-    { "id": "cite-f2", "cluster": "高爭議物質", "query": "萊克多巴胺（瘦肉精）在台灣的殘留標準是什麼？", "intent": "法規標準", "source": "growth-plan", "targetPages": [] },
+    { "id": "cite-f2", "cluster": "高爭議物質", "query": "萊克多巴胺（瘦肉精）在台灣的殘留標準是什麼？", "intent": "法規標準", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/ractopamine-residue-limits"] },
     { "id": "cite-f3", "cluster": "高爭議物質", "query": "為什麼食品容器要限制 BPA 的使用？", "intent": "安全判斷", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-f4", "cluster": "高爭議物質", "query": "新聞說食物中驗出塑膠微粒，應該怎麼看待這件事？", "intent": "安全判斷", "source": "growth-plan", "targetPages": [] }
   ]

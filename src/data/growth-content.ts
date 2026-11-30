@@ -32,6 +32,9 @@ const RETRIEVED_2026_10_19 = "2026-10-19";
 /** 2026-11-10 新增（洗選蛋蛋殼噴印標示實體，承接主站「好蛋怎麼挑」）之來源擷取日。 */
 const RETRIEVED_2026_11_10 = "2026-11-10";
 
+/** 2026-11-30 新增（GEO 有上網查但沒引用潤讀的三題：無添加、超加工食品、萊克多巴胺）之來源擷取日。 */
+const RETRIEVED_2026_11_30 = "2026-11-30";
+
 export const growthContent: GrowthKnowledge = {
   isFixture: false,
 
@@ -623,6 +626,116 @@ export const growthContent: GrowthKnowledge = {
       publishedAt: "2017-08-01",
       retrievedAt: RETRIEVED_2026_10_19,
       note: "民國 106 年 8 月（頁面僅載年月，日取該月 1 日）。載明青蔥性喜冷涼、7～10 月常因天然災害供貨不穩而價格波動，定植至採收約需 3 個月。",
+    },
+    {
+      id: "src-tfda-label-qa-handbook",
+      title: "食品標示問答集 彙整手冊",
+      publisher: "衛生福利部食品藥物管理署",
+      url: "https://www.fda.gov.tw/tc/includes/GetFile.ashx?cid=42306&id=f639057138540044743",
+      sourceType: "official-handbook",
+      publishedAt: "2025-12-01",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "封面載明「中華民國 114 年 12 月」（僅載年月，日取該月 1 日）。手冊自述法規或解釋如有變更以最新規定為準。引用 Q13（無化學調味料添加）、Q14（無添加蔗糖，依整體表現判斷）、Q26（無添加糖）、Q27（純、100%）、Q28（天然）、Q37（食品添加物：無）、Q38（無添加化學合成香料）。",
+    },
+    {
+      id: "src-food-act-28",
+      title: "食品安全衛生管理法 第 28 條",
+      publisher: "全國法規資料庫（法務部）",
+      url: "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=L0040001&flno=28",
+      sourceType: "statute",
+      publishedAt: "2019-06-12",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "法規修正日期民國 108 年 06 月 12 日。第 1 項：標示、宣傳或廣告不得有不實、誇張或易生誤解之情形。",
+    },
+    {
+      id: "src-food-act-45",
+      title: "食品安全衛生管理法 第 45 條",
+      publisher: "全國法規資料庫（法務部）",
+      url: "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=L0040001&flno=45",
+      sourceType: "statute",
+      publishedAt: "2019-06-12",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "法規修正日期民國 108 年 06 月 12 日。第 1 項：違反第 28 條第 1 項者，處新臺幣 4 萬元以上 400 萬元以下罰鍰；再次違反者並得命歇業、停業一定期間或廢止相關登記。",
+    },
+    {
+      id: "src-nova-2019",
+      title: "Ultra-processed foods: what they are and how to identify them",
+      publisher: "Public Health Nutrition（Monteiro CA, Cannon G, Levy RB 等）",
+      url: "https://www.cambridge.org/core/journals/public-health-nutrition/article/ultraprocessed-foods-what-they-are-and-how-to-identify-them/E6D744D714B1FF09D5BCA3E74D53A185",
+      sourceType: "academic-paper",
+      publishedAt: "2019-02-12",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "Public Health Nutrition 22(5):936–941，DOI 10.1017/S1368980018003762，線上發表 2019-02-12。NOVA 四組分類與第 4 組（超加工食品）的辨識特徵。",
+    },
+    {
+      id: "src-cy-upf-report",
+      title: "監察院調查報告：超加工食品之定義、攝取資料與管理",
+      publisher: "監察院",
+      url: "https://cybsbox.cy.gov.tw/CYBSBoxSSL/edoc/download/72045",
+      sourceType: "government-report",
+      publishedAt: null,
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "調查委員田秋堇、蔡崇義。檔案未載明發布日期，內文記載民國 114 年 5 月 28 日之諮詢會議。載明《食安法》未針對超加工食品進行定義、衛福部表示較多參考 NOVA 但尚無定論，並指出每日飲食指南與國人食品攝取資料庫未以加工程度分類。",
+    },
+    {
+      id: "src-bmj-upf-2024",
+      title: "Ultra-processed food exposure and adverse health outcomes: umbrella review of epidemiological meta-analyses",
+      publisher: "BMJ（Lane MM, Gamage E, Du S 等）",
+      url: "https://doi.org/10.1136/bmj-2023-077310",
+      sourceType: "academic-paper",
+      publishedAt: "2024-02-28",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "BMJ 384:e077310。觀察性研究統合分析之傘狀回顧；列為 class I 證據的結果之 GRADE 確定性包含中等、低與非常低。",
+    },
+    {
+      id: "src-who-upf-guideline-call",
+      title: "Call for experts to develop a WHO guideline on consumption of ultra-processed foods",
+      publisher: "World Health Organization",
+      url: "https://www.who.int/news-room/articles-detail/call-for-experts-to-develop-a-who-guideline-on-consumption-of-ultra-processed-foods",
+      sourceType: "international-organisation",
+      publishedAt: "2025-05-15",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "WHO 徵求專家制定超加工食品攝取指引。另見指引發展小組頁面（https://www.who.int/groups/guideline-development-group-for-ultra-processed-foods），擷取時小組組成標示為暫定，頁面未列出已完成之指引。",
+    },
+    {
+      id: "src-ractopamine-amendment-2020",
+      title: "發布修正「動物用藥殘留標準」",
+      publisher: "衛生福利部食品藥物管理署",
+      url: "https://www.fda.gov.tw/TC/newsContent.aspx?cid=3&id=26394",
+      sourceType: "official-notice",
+      publishedAt: "2020-09-17",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "民國 109 年 9 月 17 日衛授食字第 1091303002 號令。增訂豬之萊克多巴胺殘留容許量，修正條文第四條：本標準自中華民國 110 年 1 月 1 日施行。",
+    },
+    {
+      id: "src-mohw-us-pork-2020",
+      title: "美牛開放、美豬訂定安全容許量及清楚標示，安心自由選擇",
+      publisher: "衛生福利部",
+      url: "https://www.mohw.gov.tw/cp-2704-55568-1.html",
+      sourceType: "official-guidance",
+      publishedAt: "2020-09-05",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "頁面建檔民國 109 年 9 月 5 日。列出豬肌肉、脂、其他可食部位 0.01 ppm，肝臟、腎臟 0.04 ppm。",
+    },
+    {
+      id: "src-pork-origin-label-2021",
+      title: "110年元月起，食品管理新制上路-標示篇！",
+      publisher: "衛生福利部",
+      url: "https://www.mohw.gov.tw/cp-2704-57479-1.html",
+      sourceType: "official-guidance",
+      publishedAt: "2021-01-06",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "頁面建檔民國 110 年 1 月 6 日。自 110 年 1 月 1 日起所產製含有豬或豬可食部位原料的食品須標示原料原產地，適用包裝、散裝與直接供應飲食場所之食品。",
+    },
+    {
+      id: "src-codex-ractopamine-2012",
+      title: "UN food safety body sets limits on veterinary growth promoting drug",
+      publisher: "World Health Organization",
+      url: "https://www.who.int/news/item/06-07-2012-un-food-safety-body-sets-limits-on-veterinary-growth-promoting-drug",
+      sourceType: "international-organisation",
+      publishedAt: "2012-07-06",
+      retrievedAt: RETRIEVED_2026_11_30,
+      note: "Codex Alimentarius Commission 訂定萊克多巴胺最大殘留量：豬或牛之肌肉 10 µg/kg、肝 40 µg/kg、腎 90 µg/kg。",
     },
   ],
 
@@ -1286,12 +1399,13 @@ export const growthContent: GrowthKnowledge = {
       summary:
         "看到「檢出農藥殘留」的新聞時，第一個該問的問題不是「有沒有」，而是「跟哪個標準比」。這篇整理台灣殘留管理的三個關鍵詞各自的意思。",
       content: [
+        "先回答最常被問的問題：農藥「檢出」不等於食品不安全，也不等於違規。判斷要看兩件事——測到多少，以及這個農藥與作物的組合在《農藥殘留容許量標準》裡怎麼規定。殘留量在容許量以內，就是符合規定；殘留量超過容許量（新聞常說的「超標」），或檢出了規定「不得檢出」的農藥，才是不符合規定，也就是新聞說的「不合格」。所以「檢出」描述的是測到了，「超標」與「不合格」描述的是跟標準比較之後的結果。",
         "食品檢驗新聞裡最常出現的三個詞——殘留量、殘留容許量、零檢出——指的是三件不同的事。混用它們，會讓「檢出」與「超標」聽起來一樣嚴重，但在法規上兩者相差很遠。",
         "殘留量是檢驗結果，也就是實際測到多少。殘留容許量是管理數值，也就是法規允許的上限。前者是事實，後者是規範。檢出殘留量不等於超標，只有殘留量高於容許量才是不符合規定。",
         "台灣的殘留容許量分兩條線。農藥走《農藥殘留容許量標準》，動物用藥走《動物用藥殘留標準》，兩者都是依食品安全衛生管理法第 15 條第 2 項授權訂定。這個共同法源是重點：不論用藥端由農政單位管，殘留端一律回到食品衛生的法規體系。",
-        "第三個詞「零檢出」在法規上其實沒有這樣的用語，對應的是「不得檢出」。《動物用藥殘留標準》的處理方式是：標準表中未列出的品目，適用不得檢出。《農藥殘留容許量標準》則另外訂有免訂容許量之農藥與公告禁用農藥的附表。換句話說，「不得檢出」是特定情況下的規定，不是通則。",
+        "第三個詞「零檢出」在法規上其實沒有這樣的用語，對應的是「不得檢出」。《動物用藥殘留標準》的處理方式是：標準表中未列出的品目，適用不得檢出。《農藥殘留容許量標準》第 3 條也是同樣的設計：農藥殘留應符合附表一（殘留容許量標準表）與附表二（外源性農藥殘留容許量標準表），表中未列者均不得檢出；另外第 4 條列為附表三的農藥安全性高、得免訂容許量，第 5 條公告禁用的農藥（附表四）除另有規定外不得檢出。換句話說，「不得檢出」不是指所有農藥都不能有殘留，而是標準表沒有訂容許量的組合，預設不能有殘留。",,
         "還有一個容易忽略的技術細節。《動物用藥殘留標準》所稱的容許量，指的是「指標性殘留物質（marker residue）」的含量，而不是該藥物所有代謝產物的總和。這代表檢驗是針對一個代表性的標的物，而不是把所有相關物質加總。",
-        "那麼容許量本身是安全門檻還是管理門檻？比較準確的說法是：它是一個管理上的合規界線，用來判斷產品是否符合規定。它不是「低於此值就對每個人都完全無虞」的生理閾值，也不是「高於此值就會立即造成健康損害」的毒性門檻。把它當成合規判準，比當成安全保證更接近它的實際功能。",
+        "那麼容許量本身是安全門檻還是管理門檻？比較準確的說法是：它是一個管理上的合規界線，用來判斷產品是否符合規定。它不是「低於此值就對每個人都完全無虞」的生理閾值，也不是「高於此值就會立即造成健康損害」的毒性門檻。把它當成合規判準，比當成安全保證更接近它的實際功能。",,
         "如果你想看實際的抽驗結果而不是二手轉述，食藥署在政府資料開放平臺公開了「市售食品調查蔬果農藥殘留資料集」，提供年度、月份區間、檢體名稱、農藥殘留量、抽樣衛生局與抽樣地點等欄位，可下載 CSV、JSON 或 XML。那是原始資料，比新聞標題更能回答「到底檢出了什麼」。",
       ].join("\n\n"),
       editorialStatus: "published",
@@ -1304,10 +1418,27 @@ export const growthContent: GrowthKnowledge = {
         "https://soweread.com/%e9%a3%9f%e5%ae%89%e9%9a%b1%e5%bd%a2%e6%ae%ba%e6%89%8b%ef%bc%81%e9%99%a4%e8%8d%89%e5%8a%91%e3%80%8c%e5%98%89%e7%a3%b7%e5%a1%9e%e3%80%8d%e5%9c%a8%e5%8f%b0%e7%81%a3%e7%9a%84%e9%80%86%e5%8b%a2%e9%ab%98/",
       primaryCtaLabel: "潤讀主站：除草劑「嘉磷塞」在台灣的逆勢高飛",
       datePublished: "2026-09-03",
-      dateModified: "2026-09-03",
+      dateModified: "2026-11-30",
       topicSlug: "pesticides-and-veterinary-drugs",
       entitySlugs: ["pesticide-residue-limit", "veterinary-drug-residue-standard", "glyphosate"],
       sourceIds: ["src-pesticide-residue-std", "src-vet-residue-std", "src-data-pesticide"],
+      faq: [
+        {
+          question: "農藥檢出就代表這個食品不安全嗎？",
+          answer:
+            "不代表。「檢出」只是測到了殘留。依《農藥殘留容許量標準》，殘留量在該農藥與作物組合的容許量以內就是符合規定；超過容許量，或檢出標準表未列、公告禁用等規定不得檢出的農藥，才是不符合規定。容許量是合規界線，不是逐一保證每個人都無虞的生理閾值，所以「合格」也不等於零風險。",
+        },
+        {
+          question: "檢出、超標、不合格有什麼不同？",
+          answer:
+            "檢出是「測到了」；超標是「測到的量超過容許量」；不合格是「跟法規比較後不符合規定」，包括超標，以及檢出規定不得檢出的農藥。三者是依序更嚴重的判斷，新聞標題只寫「檢出」時，還不能推論為違規。",
+        },
+        {
+          question: "標準表裡查不到某個農藥的容許量，代表什麼？",
+          answer:
+            "依《農藥殘留容許量標準》第 3 條，附表一、附表二未列的農藥與作物組合均不得檢出；例外是第 4 條列在附表三、得免訂容許量的農藥。所以查不到容許量，通常代表這個組合不允許有殘留，而不是沒有規範。",
+        },
+      ],
     },
     {
       id: "article-egg-production-systems",
@@ -1368,7 +1499,7 @@ export const growthContent: GrowthKnowledge = {
       primaryCtaUrl: "https://soweread.com/2513-2/",
       primaryCtaLabel: "潤讀主站：基改原物料如何滲透你的餐盤？解析全球法規",
       datePublished: "2026-09-03",
-      dateModified: "2026-09-08",
+      dateModified: "2026-11-30",
       topicSlug: "food-labeling",
       entitySlugs: ["nutrition-facts-label", "allergen-labeling", "gmo-food-labeling", "tfda"],
       sourceIds: [
@@ -1389,6 +1520,11 @@ export const growthContent: GrowthKnowledge = {
           question: "食安法第22條的十款強制標示事項要去哪裡查細節？",
           answer:
             "條文本身只列出十款事項的名稱，其中營養標示與基因改造原料標示「怎麼標」是授權中央主管機關另行公告，因此看第 22 條本身不夠，還要再查對應的公告——目前分別是「包裝食品營養標示應遵行事項」與基因改造食品標示相關公告。",
+        },
+        {
+          question: "食品成分表是按照什麼順序排列的？",
+          answer:
+            "在台灣，依食品安全衛生管理法第 22 條第 1 項第 2 款，內容物為二種以上混合物時，應依其含量多寡由高至低分別標示。也就是排在越前面的成分，含量越多。食品添加物名稱則是同項第 4 款另一個獨立的強制標示事項。其他國家的成分排列規定不一定相同，看進口食品的外文標示時不能直接套用。",
         },
         {
           question: "為什麼營養標示和基改標示不是直接寫在第22條裡？",
@@ -1538,6 +1674,147 @@ export const growthContent: GrowthKnowledge = {
           question: "想看食藥署官方的標示範例格式長什麼樣子，要去哪裡查？",
           answer:
             "可以直接到食藥署建置的「食品標示諮詢服務平台」（https://foodlabel.fda.gov.tw/）查詢，裡面依產品類型（如營養標示、食品添加物、果蔬汁等）分類提供標示範例，比本站的教學示範更貼近實際審查要求。",
+        },
+      ],
+    },
+    {
+      id: "article-no-additive-label-claims",
+      slug: "no-additive-label-claims",
+      title: "「無添加」在台灣有法律定義嗎？看懂包裝上的無添加、天然與純",
+      summary:
+        "就本站查得到的官方資料，台灣沒有替「無添加」下通用定義；這類字樣依食品安全衛生管理法第 28 條，以是否不實、誇張或易生誤解個案判斷。這篇整理食藥署問答集對無添加糖、天然、純等說法的處理方式。",
+      content: [
+        "先回答問題：就本站查得到的官方資料，台灣沒有一條法規或公告替「無添加」下通用定義，也沒有規定這三個字必須怎麼使用。這類宣稱的管理依據是食品安全衛生管理法第 28 條第 1 項：食品的標示、宣傳或廣告，不得有不實、誇張或易生誤解之情形。也就是說，「無添加」不是一個需要申請的認證字樣，而是一句會被檢視真假與整體印象的宣稱。",
+        "食藥署民國 114 年 12 月出版的《食品標示問答集 彙整手冊》，對幾種常見說法有具體回答。宣稱「無添加糖」，配方中使用的原料及製程中必須確實沒有添加糖；宣稱「無化學調味料添加」，必須確實不使用任何化學合成的原料或調味料；宣稱「無添加化學合成香料」，只能在確實只使用天然香料、且包裝不會讓人誤以為完全沒有加香料時使用，業者並應備有佐證資料以供備查。",
+        "判斷是否易生誤解，看的不是單一句話。問答集在說明「無添加蔗糖」時指出，宣稱屬實即可標示，但是否違規要就產品的整體表現判斷，包括文字、品名、圖案與符號，而非單以片段文字判定。所以一款產品可能每句話單獨看都是真的，整體卻讓人誤會；反過來，真實且不誤導的「無添加某成分」說法是可以使用的。",
+        "「天然」與「純」也有類似的問答。依同一份問答集，「天然」適用於食品不含額外食材及食品添加物、且製程沒有顯著改變其原本性質或移除其成分的情況；以蜂蜜為例，若添加了主原料以外的東西，就不得標示或宣稱「純」或「100%」。至於完全沒有使用食品添加物的產品，問答集說明無須在外包裝標示「食品添加物：無」。",
+        "違反第 28 條第 1 項的罰則在同法第 45 條第 1 項：處新臺幣 4 萬元以上 400 萬元以下罰鍰；再次違反者，並得命其歇業、停業一定期間或廢止相關登記。這是針對業者的規定，消費者覺得標示可疑時，可以向地方衛生局反映，由主管機關依個案認定。",
+        "對讀者來說，看到「無添加」時比較實用的讀法是先問：「沒有添加什麼？」寫出具體成分的說法，例如無添加糖，可以拿成分表來核對；只寫「無添加」三個字而沒說是什麼，資訊量其實很低。另外，「無添加某成分」描述的是配方與製程，不是營養評價；想知道糖、鈉或熱量有多少，仍要看營養標示。",
+      ].join("\n\n"),
+      editorialStatus: "published",
+      authorName: "潤讀知識站編輯部",
+      reviewerName: "",
+      seoTitle: "「無添加」有法律定義嗎？台灣無添加、天然、純的標示規則",
+      seoDescription:
+        "台灣沒有替「無添加」下通用定義，依食安法第 28 條以是否不實、誇張或易生誤解判斷。整理食藥署問答集對無添加糖、無化學調味料、天然與純的說明，以及第 45 條罰則。",
+      primaryCtaUrl: null,
+      primaryCtaLabel: "",
+      datePublished: "2026-11-30",
+      dateModified: "2026-11-30",
+      topicSlug: "food-labeling",
+      entitySlugs: ["tfda", "nutrition-facts-label"],
+      sourceIds: ["src-food-act-28", "src-food-act-45", "src-tfda-label-qa-handbook"],
+      faq: [
+        {
+          question: "「無添加」在台灣有法律定義嗎？",
+          answer:
+            "就本站查得到的官方資料，沒有通用定義。這類宣稱依食品安全衛生管理法第 28 條第 1 項，以標示是否不實、誇張或易生誤解個案判斷；食藥署《食品標示問答集 彙整手冊》則對無添加糖、無化學調味料添加等具體說法有個別回答。",
+        },
+        {
+          question: "標示「無添加糖」需要符合什麼條件？",
+          answer:
+            "依食藥署問答集，配方中所使用的原料及製程中必須確實沒有添加糖；是否易生誤解，另依產品文字、品名、圖案與符號的整體表現判斷。",
+        },
+        {
+          question: "標示不實或易生誤解會被怎麼處罰？",
+          answer:
+            "依食品安全衛生管理法第 45 條第 1 項，違反第 28 條第 1 項者處新臺幣 4 萬元以上 400 萬元以下罰鍰，再次違反者並得命其歇業、停業一定期間或廢止相關登記。",
+        },
+      ],
+    },
+    {
+      id: "article-ultra-processed-foods",
+      slug: "ultra-processed-foods",
+      title: "什麼是超加工食品（UPF）？NOVA 分類怎麼分，台灣有沒有官方定義",
+      summary:
+        "超加工食品最常被引用的定義來自 NOVA 食品分類的第 4 組。台灣法規目前沒有為超加工食品下定義；相關健康研究多為觀察性證據，WHO 的攝取指引仍在制定中。",
+      content: [
+        "先回答問題：「超加工食品」（ultra-processed foods，UPF）目前最常被引用的定義，來自 Monteiro 等人提出的 NOVA 食品分類。NOVA 依食物加工的性質、程度與目的分成四組，超加工食品是第 4 組：主要由多半只在工業上使用的成分調配而成的產品，常加入色素、香料、乳化劑等添加物。台灣的法規目前沒有為超加工食品下定義。",
+        "NOVA 的四組依序是：第 1 組，未加工或低度加工的食物；第 2 組，加工過的烹調用原料，例如油、糖、鹽；第 3 組，加工食品，通常是把第 2 組的原料加進第 1 組的食物，再經罐裝、瓶裝等方式製成；第 4 組，超加工食品。依 2019 年發表於《Public Health Nutrition》的說明，第 4 組的辨識特徵是配方中含有家庭烹飪不用或很少用、只用於製造超加工食品的物質，並經常添加色素、香料、乳化劑與其他添加物。",
+        "台灣方面，監察院的調查報告指出，《食品安全衛生管理法》相關規定並未針對超加工食品進行定義；報告記載衛福部的說明是較多參考 NOVA 食品分類系統但尚無定論，並表示尚無定義及分類超加工食品之必要。同一份報告也批評國健署的每日飲食指南對超加工食品未有關注，並指出國人食品攝取資料庫未以加工程度將食品分群。換句話說，台灣目前沒有官方的超加工食品定義、清單或專屬標示。",
+        "健康研究方面，2024 年發表於《BMJ》的傘狀回顧（Lane 等人）彙整多篇觀察性研究的統合分析，結論是攝取較多超加工食品，與較高的多種不良健康結果風險有關，被列為最高證據等級的結果包括心血管疾病死亡、第二型糖尿病、焦慮與常見精神疾患。不過這些都是觀察性研究得到的關聯，研究以 GRADE 評等的證據確定性從中等到非常低都有，不能直接解讀成「吃了就會造成」的因果關係。",
+        "世界衛生組織在 2025 年 5 月公開徵求專家，著手制定超加工食品攝取的指引，說明越來越多證據顯示這類飲食與較高的非傳染病風險有關。依 WHO 指引發展小組頁面，本站擷取時小組組成仍標示為暫定，頁面也沒有列出已完成的指引。所以目前國際上還沒有一份 WHO 正式指引可以直接引用。",
+        "對讀者來說，比較務實的用法是把 NOVA 當成一種看食物的角度，而不是官方的好壞清單。NOVA 依加工程度分類，並不直接評估一項食品的營養成分；想判斷個別產品，仍要回到成分表看用了哪些原料與添加物，再用營養標示看糖、鈉、脂肪與熱量。",
+      ].join("\n\n"),
+      editorialStatus: "published",
+      authorName: "潤讀知識站編輯部",
+      reviewerName: "",
+      seoTitle: "什麼是超加工食品（UPF）？NOVA 四組分類與台灣現況",
+      seoDescription:
+        "超加工食品（UPF）的定義來自 NOVA 分類第 4 組。整理 NOVA 四組怎麼分、台灣法規為何沒有定義、BMJ 2024 傘狀回顧的觀察性證據，以及 WHO 指引的制定進度。",
+      primaryCtaUrl: null,
+      primaryCtaLabel: "",
+      datePublished: "2026-11-30",
+      dateModified: "2026-11-30",
+      topicSlug: "nutrition-and-eating-out",
+      entitySlugs: ["daily-dietary-guidelines", "nutrition-facts-label"],
+      sourceIds: ["src-nova-2019", "src-cy-upf-report", "src-bmj-upf-2024", "src-who-upf-guideline-call"],
+      faq: [
+        {
+          question: "什麼是超加工食品（UPF）？",
+          answer:
+            "最常被引用的定義是 NOVA 食品分類的第 4 組：主要由多半只在工業上使用的成分調配而成的產品，配方中含有家庭烹飪不用或很少用的物質，並常添加色素、香料、乳化劑等添加物。",
+        },
+        {
+          question: "台灣有超加工食品的官方定義嗎？",
+          answer:
+            "沒有。監察院調查報告指出《食品安全衛生管理法》未針對超加工食品進行定義，衛福部表示較多參考 NOVA 分類但尚無定論，目前也沒有官方清單或專屬標示。",
+        },
+        {
+          question: "吃超加工食品一定對健康有害嗎？",
+          answer:
+            "現有證據主要是觀察性研究的關聯。2024 年 BMJ 傘狀回顧顯示攝取較多超加工食品與較高的多種不良健康結果風險有關，但證據確定性從中等到非常低，不能直接當成因果；WHO 的攝取指引仍在制定中。",
+        },
+      ],
+    },
+    {
+      id: "article-ractopamine-residue-limits",
+      slug: "ractopamine-residue-limits",
+      title: "萊克多巴胺（瘦肉精）在台灣的殘留標準是多少？牛、豬各部位一次看",
+      summary:
+        "依《動物用藥殘留標準》，萊克多巴胺在牛肌肉為 0.01 ppm；豬肌肉、脂（含皮）與其他可供食用部位為 0.01 ppm，肝、腎為 0.04 ppm。豬的容許量於民國 109 年 9 月 17 日發布、自 110 年 1 月 1 日施行。",
+      content: [
+        "先回答問題：萊克多巴胺（Ractopamine，俗稱瘦肉精的一種）在台灣的殘留容許量，規定在衛福部的《動物用藥殘留標準》第三條附表。牛只列出肌肉一項，為 0.01 ppm；豬列出五個部位：肌肉、脂（含皮）與其他可供食用部位都是 0.01 ppm，肝與腎都是 0.04 ppm。",
+        "豬的容許量是民國 109 年 9 月 17 日衛福部以衛授食字第 1091303002 號令修正《動物用藥殘留標準》時增訂的，修正條文同時明定本標準自民國 110 年 1 月 1 日施行。標準表的註記並引用農委會民國 109 年 9 月 7 日的公告（農防字第 1091472241 號）。現行標準在全國法規資料庫的最近修正日期為民國 112 年 7 月 13 日，萊克多巴胺的數值與 109 年修正時相同。",
+        "ppm 是百萬分之一，0.01 ppm 等於每公斤 0.01 毫克，也就是每公斤 10 微克。國際上，聯合國食品法典委員會（Codex）在 2012 年 7 月訂定萊克多巴胺的最大殘留量：豬或牛的肌肉每公斤 10 微克、肝 40 微克、腎 90 微克。對照起來，台灣豬的肌肉（0.01 ppm）與肝（0.04 ppm）與 Codex 相同，腎臟 0.04 ppm 則比 Codex 的每公斤 90 微克（0.09 ppm）嚴格。",
+        "與豬的容許量同時上路的，還有豬肉原產地標示。依衛福部說明，自民國 110 年 1 月 1 日起所產製含有豬或豬可食部位原料的食品，須標示豬肉原料的原產地，範圍涵蓋包裝食品、散裝食品，以及直接供應飲食的場所。所以要知道一份豬肉製品的原料來自哪裡，看的是原產地標示，而不是殘留容許量。",
+        "讀這些數字時，可以沿用本站對殘留容許量的一般讀法：容許量是判斷合不合規定的管理界線，殘留量在容許量以內就是符合規定，超過才是不符合規定。另外，《動物用藥殘留標準》所稱的容許量，是指指標性殘留物質的含量，而不是所有代謝產物的總和。",
+        "如果想查原始條文，可以到全國法規資料庫的《動物用藥殘留標準》頁面下載第三條附表，萊克多巴胺列在表中，並附有註記說明增修訂的依據。新聞或社群貼文引用的數字若與附表不同，以附表為準。",
+      ].join("\n\n"),
+      editorialStatus: "published",
+      authorName: "潤讀知識站編輯部",
+      reviewerName: "",
+      seoTitle: "萊克多巴胺殘留標準：台灣牛、豬各部位容許量與 Codex 比較",
+      seoDescription:
+        "萊克多巴胺（瘦肉精）在台灣的殘留容許量：牛肌肉 0.01 ppm；豬肌肉、脂、其他可食部位 0.01 ppm，肝、腎 0.04 ppm。整理 109 年修正、110 年施行的沿革、Codex 對照與豬肉原產地標示。",
+      primaryCtaUrl: null,
+      primaryCtaLabel: "",
+      datePublished: "2026-11-30",
+      dateModified: "2026-11-30",
+      topicSlug: "pesticides-and-veterinary-drugs",
+      entitySlugs: ["veterinary-drug-residue-standard"],
+      sourceIds: [
+        "src-vet-residue-std",
+        "src-ractopamine-amendment-2020",
+        "src-mohw-us-pork-2020",
+        "src-pork-origin-label-2021",
+        "src-codex-ractopamine-2012",
+      ],
+      faq: [
+        {
+          question: "萊克多巴胺（瘦肉精）在台灣的殘留標準是什麼？",
+          answer:
+            "依《動物用藥殘留標準》，牛肌肉 0.01 ppm；豬肌肉、脂（含皮）與其他可供食用部位 0.01 ppm，肝與腎 0.04 ppm。豬的容許量於民國 109 年 9 月 17 日發布、自 110 年 1 月 1 日施行。",
+        },
+        {
+          question: "台灣的萊克多巴胺標準跟國際 Codex 一樣嗎？",
+          answer:
+            "肌肉與肝相同：Codex 為每公斤 10 微克與 40 微克，等於 0.01 與 0.04 ppm。腎臟不同：Codex 為每公斤 90 微克（0.09 ppm），台灣豬腎為 0.04 ppm，較嚴格。",
+        },
+        {
+          question: "怎麼知道豬肉製品的原料產地？",
+          answer:
+            "看原產地標示。自民國 110 年 1 月 1 日起產製含有豬或豬可食部位原料的食品須標示原料原產地，適用包裝、散裝與直接供應飲食場所的食品。",
         },
       ],
     },
