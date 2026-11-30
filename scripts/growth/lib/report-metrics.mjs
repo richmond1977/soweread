@@ -1,6 +1,27 @@
 const pct = value => `${(value * 100).toFixed(1)}%`;
 const cell = value => String(value).replace(/\|/g, '\\|').replace(/[\r\n]/g, ' ');
 
+// GSC 回報的網址是 percent-encoded，WordPress 的中文 slug 印出來沒人看得懂；解碼後
+// 過長的截斷（只為了閱讀，比對網址請用原值）。解不開就原樣保留。
+export function readablePath(url, maxLength = 40) {
+  if (!url) return '—';
+  const path = String(url).replace(/^https?:\/\/[^/]+/, '') || '/';
+  let decoded;
+  try {
+    decoded = decodeURIComponent(path);
+  } catch {
+    decoded = path;
+  }
+  return decoded.length > maxLength ? `${decoded.slice(0, maxLength)}…` : decoded;
+}
+
+/** 主機加解碼後的路徑（去 www 與結尾斜線），用在同時提到成長站與主站頁面的地方。 */
+export function readableUrl(url, maxLength = 50) {
+  const host = String(url ?? '').match(/^https?:\/\/(?:www\.)?([^/]+)/)?.[1] ?? '';
+  const path = readablePath(url, maxLength);
+  return `${host}${path === '/' && host ? '' : path}`.replace(/(.)\/$/, '$1');
+}
+
 export function querySubtotal(rawRows) {
   const rows = rawRows.byQuery ?? [];
   return { clicks: rows.reduce((sum, row) => sum + row.clicks, 0), impressions: rows.reduce((sum, row) => sum + row.impressions, 0) };
@@ -30,7 +51,6 @@ export function renderOverview(snapshot) {
 export function renderLandingPages(row) {
   if (!row.landingPages?.length) return 'UNKNOWN（未取得同詞頁面資料）';
   return row.landingPages.map(p => {
-    const path = p.page.replace(/^https?:\/\/[^/]+/, '') || '/';
-    return `${cell(path)}（${p.impressions} 曝光／${p.clicks} 點擊／平均排名 ${p.position.toFixed(1)}）`;
+    return `${cell(readablePath(p.page))}（${p.impressions} 曝光／${p.clicks} 點擊／平均排名 ${p.position.toFixed(1)}）`;
   }).join('<br>');
 }

@@ -28,7 +28,8 @@
 import './lib/env.mjs';
 import { loadGrowthConfig, loadCitationQueries } from './lib/load-config.mjs';
 import { askGroundedMany, getCitationModel } from './lib/gemini-grounded.mjs';
-import { summarizeCitations, topCompetitorDomains, buildEvidence, replaySummary } from './lib/geo-citations.mjs';
+import { summarizeCitations, topCompetitorDomains, buildEvidence, replaySummary, isOwnSource, attachResolvedUris } from './lib/geo-citations.mjs';
+import { resolveRedirects } from './lib/redirects.mjs';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -83,7 +84,10 @@ const model = getCitationModel();
 
 console.log(`GEO 引用追蹤：${queries.length} 題，模型 ${model}（google_search grounding）`);
 const submittedAt = new Date();
-const results = await askGroundedMany(queries.map((q) => ({ key: q.id, question: q.query })), { model });
+const rawResults = await askGroundedMany(queries.map((q) => ({ key: q.id, question: q.query })), { model });
+// 自家來源的連結是 vertexaisearch 轉址，只看得出網域；趁連結還有效時追一跳，記下實際被引用的頁面。
+const ownUris = rawResults.flatMap((r) => (r.sources ?? []).filter((s) => isOwnSource(s)).map((s) => s.uri)).filter(Boolean);
+const results = attachResolvedUris(rawResults, await resolveRedirects(ownUris));
 const summary = summarizeCitations(queries, results, { model, brandTerms: config.brandTerms });
 
 for (const q of summary.perQuery) {

@@ -10,6 +10,7 @@
 //
 // 若沒有已完成的 job，呼叫端（analyze.mjs）就整段不放這個章節——不渲染空章節。
 
+import { readableUrl } from './report-metrics.mjs';
 import { topCompetitorDomains, compareCitations, sourceCategoryShare, fanoutCoverage, diagnoseQueries, DIAGNOSIS } from './geo-citations.mjs';
 
 const FANOUT_MAX_QUESTIONS = 12;
@@ -112,9 +113,7 @@ function renderFanout(r, gscQueries) {
   return lines;
 }
 
-function shortUrl(url) {
-  return String(url ?? '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-}
+const shortUrl = (url) => readableUrl(url);
 
 // 依題庫的 intent 欄位分組，看哪一類問題比較難被引用。題庫沒填 intent 就不列。
 function renderIntent(r, queries) {
@@ -129,7 +128,7 @@ function renderIntent(r, queries) {
     stats.set(intent, s);
   }
   if (stats.size === 0) return [];
-  const lines = ['| 提問意圖 | 引用 |', '|---|--:|'];
+  const lines = ['**依提問意圖**（題庫 intent 欄位，看哪一類問題比較難被引用）：', '', '| 提問意圖 | 引用 |', '|---|--:|'];
   for (const [intent, s] of stats) lines.push(`| ${escapeCell(intent)} | ${s.cited}/${s.answered}（${fmtPct(s.cited, s.answered)}） |`);
   lines.push('');
   return lines;
@@ -197,7 +196,8 @@ function renderGrounded(job, r, { history = [], categories = [], gscQueries = []
     lines.push('**有引用潤讀的題目**：');
     lines.push('');
     for (const q of cited) {
-      const pages = q.ownSources.map((s) => s.title || s.uri).filter(Boolean);
+      // 判定版本 3 起有 resolvedUri（實際頁面）；舊資料只有網域。
+      const pages = q.ownSources.map((s) => (s.resolvedUri ? readableUrl(s.resolvedUri) : s.title || s.uri)).filter(Boolean);
       lines.push(`- ${escapeCell(q.query)}${pages.length ? `（${escapeCell([...new Set(pages)].join('、'))}）` : ''}`);
     }
     lines.push('');

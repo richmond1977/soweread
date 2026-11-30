@@ -30,10 +30,14 @@ test('buildPageIndex：合併收錄抽驗與頁面曝光，查詢失敗的列不
     },
     { coverage: { error: 'x' }, rawRows: { byPage: [{ page: 'https://soweread.com/p/', impressions: 3 }] } },
   ]);
-  assert.deepEqual(idx.get('knowledge.soweread.com/a'), { indexed: true, coverageState: 'Submitted and indexed', impressions: 12 });
+  assert.deepEqual(idx.get('knowledge.soweread.com/a'), { inSitemap: true, indexed: true, coverageState: 'Submitted and indexed', impressions: 12 });
   assert.equal(idx.get('knowledge.soweread.com/b').indexed, false);
-  assert.equal(idx.get('knowledge.soweread.com/c'), undefined);
+  // 查詢失敗的頁面仍在 sitemap 裡，只是收錄狀態不明。
+  assert.deepEqual(idx.get('knowledge.soweread.com/c'), { inSitemap: true });
   assert.deepEqual(idx.get('soweread.com/p'), { impressions: 3 });
+  // 只有全數抽驗、沒出錯的站才算「查得出頁面不在 sitemap」。
+  assert.deepEqual([...idx.coveredHosts], ['knowledge.soweread.com']);
+  assert.equal(buildPageIndex([{ coverage: { truncated: true, results: [{ url: `${K}/a`, verdict: 'PASS' }] } }]).coveredHosts.size, 0);
 });
 
 test('diagnoseQueries：依序判定四類原因，已引用與未作答的題目不列', () => {
@@ -45,6 +49,8 @@ test('diagnoseQueries：依序判定四類原因，已引用與未作答的題�
     { id: 'unk', targetPages: ['https://soweread.com/unknown/'] },
     { id: 'cited', targetPages: [] },
     { id: 'err', targetPages: [] },
+    { id: 'gone', targetPages: [`${K}/gone`] },
+    { id: 'part', targetPages: [`${K}/a`, `${K}/gone`] },
   ];
   const pageIndex = buildPageIndex([{
     coverage: { results: [
@@ -62,9 +68,18 @@ test('diagnoseQueries：依序判定四類原因，已引用與未作答的題�
     pq('unk'),
     pq('cited', { cited: true }),
     pq('err', { answered: false, sourceDomains: [] }),
+    pq('gone'),
+    pq('part', { sourceDomains: ['heho.com.tw', 'knowledge.soweread.com', 'dcard.tw', 'udn.com'] }),
   ];
   const d = Object.fromEntries(diagnoseQueries(perQuery, queries, { pageIndex, categories: CATS }).map((x) => [x.id, x]));
-  assert.deepEqual(Object.keys(d).sort(), ['auth', 'ni', 'no', 'sel', 'unk']);
+  assert.deepEqual(Object.keys(d).sort(), ['auth', 'gone', 'ni', 'no', 'part', 'sel', 'unk']);
+  // 該站 sitemap 全數抽驗過、卻沒有這個網址：多半是沒發布或填錯。
+  assert.equal(d.gone.code, 'page-missing');
+  assert.equal(d.gone.label, '對應頁不在 sitemap');
+  assert.equal(d.part.code, 'not-selected');
+  assert.match(d.part.detail, /1 頁不在 sitemap/);
+  // 改引用只列他站前兩個，不含自家。
+  assert.match(d.part.detail, /Gemini 改引用：heho\.com\.tw、dcard\.tw；/);
   assert.equal(d.no.code, 'no-page');
   assert.match(d.no.detail, /官方來源為主/);
   assert.equal(d.ni.code, 'not-indexed');
@@ -73,7 +88,7 @@ test('diagnoseQueries：依序判定四類原因，已引用與未作答的題�
   assert.ok(d.auth.authorityShare >= AUTHORITY_HELD_SHARE);
   assert.match(d.auth.detail, /67%/);
   assert.equal(d.sel.code, 'not-selected');
-  assert.match(d.sel.detail, /GSC 曝光 40/);
+  assert.match(d.sel.detail, /對應頁總曝光 40（全部搜尋詞，非本題）/);
   // 收錄狀態查不到時不判未收錄。
   assert.equal(d.unk.code, 'not-selected');
   assert.match(d.unk.detail, /收錄狀態未知（本期抽驗沒查到）/);

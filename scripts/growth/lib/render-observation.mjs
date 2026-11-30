@@ -8,23 +8,12 @@
  * 證明有搜尋需求的詞，由 knowledge.soweread.com 新增內容來接。
  */
 
-import { renderLandingPages } from './report-metrics.mjs';
+import { renderLandingPages, readablePath } from './report-metrics.mjs';
 
 export function isObservationOnly(site, config) {
   return Array.isArray(config.observationOnlySites) && config.observationOnlySites.includes(site);
 }
 
-// WordPress 的中文 slug 是 percent-encoded，週報直接印出來沒人看得懂；解不開就原樣保留。
-function readablePath(url) {
-  const path = url ? url.replace(/^https?:\/\/[^/]+/, '') || '/' : '—';
-  let decoded;
-  try {
-    decoded = decodeURIComponent(path);
-  } catch {
-    decoded = path;
-  }
-  return decoded.length > 40 ? `${decoded.slice(0, 40)}…` : decoded;
-}
 
 /**
  * 把 classify() 的 striking 與 content 合併成承接候選，依曝光由高到低排序。
