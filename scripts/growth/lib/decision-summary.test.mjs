@@ -21,15 +21,48 @@ const ctrRow = (query, missedClicks) => ({
   query, page: `https://knowledge.soweread.com/articles/${query}`, impressions: 200, clicks: 2, ctr: 0.01, position: 3, expectedCtr: 0.11, missedClicks,
 });
 const strikingRow = (query, opportunity) => ({ query, page: `https://knowledge.soweread.com/entities/${query}`, impressions: 90, clicks: 1, position: 8.2, opportunity });
-const decline = (query, prevClicks, clicks) => ({ query, prevPosition: 4, position: 9, prevClicks, clicks, prevImpressions: 300, impressions: 120 });
+const decline = (query, prevClicks, clicks, prevImpressions = 300, impressions = 120) =>
+  ({ query, prevPosition: 4, position: 9, prevClicks, clicks, prevImpressions, impressions });
+
+// 改版日 10-01；基準與比較窗口等長、都不含改版日，canCompare 會過。
+const comparableExperiment = {
+  status: 'running', changedAt: '2026-10-01', reviewAfterDays: 28, page: '/articles/x', change: '改標題', queriesJson: [],
+  baselineJson: { startDate: '2026-09-03', endDate: '2026-09-30' },
+};
+const COMPARABLE_SNAPSHOT = { startDate: '2026-10-02', endDate: '2026-10-29', rawRows: { byQuery: [], byPage: [] } };
+
+test('buildDecisions：到期但還不能比較的實驗、沒少點擊的小幅下滑都不進摘要', () => {
+  const bySite = [site({
+    signals: {
+      // 比較窗口從改版前開始（本週實際情況），報告會寫「暫不比較」。
+      experiments: [{ ...comparableExperiment }],
+      // 「紅羽」：點擊 0 → 0、曝光 20 → 11。
+      declines: [decline('紅羽', 0, 0, 20, 11)],
+    },
+    snapshot: { startDate: '2026-09-20', endDate: '2026-10-17', rawRows: {} },
+  })];
+  assert.deepEqual(buildDecisions(bySite, config, {}, { today: TODAY }), []);
+  // 點擊沒少，但曝光少了 50 以上，仍算明顯下滑。
+  const big = [site({ signals: { experiments: [], declines: [decline('大跌', 0, 0, 200, 120)] } })];
+  assert.deepEqual(buildDecisions(big, config, {}, { today: TODAY }).map((x) => x.kind), ['decline']);
+});
+
+test('buildDecisions：對應頁不在 sitemap 排在點擊落差之前，網址解碼成中文', () => {
+  const bySite = [site({ result: { striking: [], ctrGap: [ctrRow('big', 20)], content: [] } })];
+  const diagnoses = [{ code: 'page-missing', query: 'Q', pages: [{ url: 'https://soweread.com/%E5%9C%9F%E9%9B%9E/' }] }];
+  const d = buildDecisions(bySite, config, { diagnoses }, { today: TODAY });
+  assert.deepEqual(d.map((x) => x.kind), ['geo-page-missing', 'ctr-gap']);
+  assert.match(d[0].basis, /soweread\.com\/土雞/);
+});
 
 test('buildDecisions：依優先順序取最多 3 件，同類只取最大的一件', () => {
   const bySite = [site({
     result: { striking: [strikingRow('s1', 50)], ctrGap: [ctrRow('small', 3), ctrRow('big', 20)], content: [] },
     signals: {
       declines: [decline('d-small', 10, 8), decline('d-big', 30, 5)],
-      experiments: [{ status: 'running', changedAt: '2026-10-01', reviewAfterDays: 28, page: '/articles/x', change: '改標題' }],
+      experiments: [comparableExperiment],
     },
+    snapshot: COMPARABLE_SNAPSHOT,
   })];
   const diagnoses = [
     { code: 'not-indexed', query: 'Q1', pages: [{ url: 'https://knowledge.soweread.com/entities/iarc' }] },
@@ -39,7 +72,7 @@ test('buildDecisions：依優先順序取最多 3 件，同類只取最大的一
   assert.deepEqual(d.map((x) => x.kind), ['experiment', 'decline', 'geo-not-indexed']);
   assert.match(d[0].title, /1 個已到期/);
   assert.match(d[1].title, /d-big/);
-  assert.match(d[1].basis, /共 2 個下滑詞/);
+  assert.match(d[1].basis, /共 2 個明顯下滑詞/);
   assert.match(d[2].basis, /knowledge\.soweread\.com\/entities\/iarc/);
 });
 

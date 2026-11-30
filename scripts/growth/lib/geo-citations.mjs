@@ -22,8 +22,9 @@ export const OWN_DOMAINS = ['soweread.com'];
  * 歷史資料，不必再付費重問 Gemini。
  *   1：初版（只存判定結果，沒有原始證據，無法 replay）
  *   2：保存 evidence、記錄 fan-out 子查詢
+ *   3：自家來源追一跳轉址，記下實際被引用的頁面（sources[].resolvedUri）
  */
-export const ANALYSIS_VERSION = 2;
+export const ANALYSIS_VERSION = 3;
 
 function hostOf(uri) {
   try {
@@ -38,6 +39,26 @@ function matchesDomain(value, domain) {
   if (!v) return false;
   // title 可能是 "soweread.com"、"knowledge.soweread.com"，也可能是網頁標題全文。
   return v === domain || v.endsWith(`.${domain}`) || new RegExp(`(^|[^a-z0-9-])([a-z0-9-]+\\.)*${domain.replace(/\./g, '\\.')}($|[^a-z0-9-])`).test(v);
+}
+
+/** 這個 grounding 來源是不是自家網頁（真實主機、轉址後網址或 title 任一對上自家網域）。 */
+export function isOwnSource(source, ownDomains = OWN_DOMAINS) {
+  return ownDomains.some(
+    (d) => matchesDomain(hostOf(source?.uri), d) || matchesDomain(hostOf(source?.resolvedUri), d) || matchesDomain(source?.title, d)
+  );
+}
+
+/**
+ * 把轉址查詢結果掛回自家來源（resolvedUri）。轉址連結只看得出網域，追一跳才知道是哪一頁。
+ * @param {object[]} results askGroundedMany 的輸出（不修改原物件）
+ * @param {Map<string, string|null>} resolved resolveRedirects 的輸出
+ */
+export function attachResolvedUris(results, resolved) {
+  return results.map((r) =>
+    Array.isArray(r.sources)
+      ? { ...r, sources: r.sources.map((s) => (resolved.get(s.uri) ? { ...s, resolvedUri: resolved.get(s.uri) } : s)) }
+      : r
+  );
 }
 
 /** 一個 grounding 來源的「網域標籤」：優先用真實主機，轉址連結則退回 title。 */
@@ -56,9 +77,7 @@ export function classifyAnswer(result, { brandTerms, ownDomains = OWN_DOMAINS })
   if (result?.error) return { answered: false, cited: false, mentioned: false, ownSources: [], sourceDomains: [], fanoutQueries: [] };
 
   const sources = Array.isArray(result?.sources) ? result.sources : [];
-  const ownSources = sources.filter((s) =>
-    ownDomains.some((d) => matchesDomain(hostOf(s.uri), d) || matchesDomain(s.title, d))
-  );
+  const ownSources = sources.filter((s) => isOwnSource(s, ownDomains));
   const text = String(result?.text ?? '').toLowerCase();
   const mentioned =
     brandTerms.some((t) => t && text.includes(String(t).toLowerCase())) ||
@@ -68,7 +87,7 @@ export function classifyAnswer(result, { brandTerms, ownDomains = OWN_DOMAINS })
     answered: Boolean(result?.text) || sources.length > 0,
     cited: ownSources.length > 0,
     mentioned,
-    ownSources: ownSources.map((s) => ({ uri: s.uri ?? '', title: s.title ?? '' })),
+    ownSources: ownSources.map((s) => ({ uri: s.uri ?? '', title: s.title ?? '', ...(s.resolvedUri ? { resolvedUri: s.resolvedUri } : {}) })),
     sourceDomains: [...new Set(sources.map(sourceDomain).filter(Boolean))],
     fanoutQueries: [...new Set((result?.webSearchQueries ?? []).map((q) => String(q ?? '').trim()).filter(Boolean))],
   };
@@ -150,7 +169,7 @@ export function buildEvidence(queries, results) {
       id: q.id,
       query: q.query,
       text: r.text ?? '',
-      sources: (r.sources ?? []).map((s) => ({ uri: s.uri ?? '', title: s.title ?? '' })),
+      sources: (r.sources ?? []).map((s) => ({ uri: s.uri ?? '', title: s.title ?? '', ...(s.resolvedUri ? { resolvedUri: s.resolvedUri } : {}) })),
       webSearchQueries: r.webSearchQueries ?? [],
       modelVersion: r.modelVersion ?? null,
       usage: r.usage ?? null,
@@ -223,14 +242,18 @@ export function sourceCategoryShare(perQuery, categories = [], opts = {}) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
+/** 子搜尋包住一個 GSC 搜尋詞時，那個詞至少要佔子搜尋長度的比例才算有承接。 */
+export const FANOUT_MIN_CONTAINED_SHARE = 0.6;
+
 function normalizeQuery(q) {
   return String(q ?? '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 }
 
 /**
  * 未引用潤讀的題目裡，AI 拆出的子搜尋各自在 GSC 有沒有曝光（任一站）。
- * 比對方式：去空白標點後相等，或較短一方（至少 4 字）被另一方包含。這只是粗略
- * 對應，「無曝光」代表 GSC 沒有相近搜尋詞，不等於站上沒有相關頁面。
+ * 比對方式：去空白標點後相等；或 GSC 搜尋詞包含整個子搜尋（至少 4 字）；或子搜尋包含
+ * 的 GSC 詞至少佔子搜尋長度的 FANOUT_MIN_CONTAINED_SHARE。這只是粗略對應，「無曝光」
+ * 代表 GSC 沒有相近搜尋詞，不等於站上沒有相關頁面。
  * @param {Array<{answered: boolean, cited: boolean, fanoutQueries?: string[]}>} perQuery
  * @param {string[]} gscQueries 各站 GrowthSnapshot.rawRows.byQuery 的搜尋詞
  */
@@ -239,7 +262,14 @@ export function fanoutCoverage(perQuery, gscQueries = []) {
   const hasImpressions = (fq) => {
     const n = normalizeQuery(fq);
     if (!n) return false;
-    return gsc.some((g) => g === n || (Math.min(g.length, n.length) >= 4 && (g.includes(n) || n.includes(g))));
+    // GSC 搜尋詞包含整個子搜尋（更具體）算有承接；反過來，子搜尋只是包住一個短的 GSC 詞
+    // （例如「食品標示 無添加 法規」包住「食品標示」）不算，除非那個詞已佔子搜尋大半長度。
+    return gsc.some(
+      (g) =>
+        g === n ||
+        (n.length >= 4 && g.includes(n)) ||
+        (g.length >= 4 && n.includes(g) && g.length >= n.length * FANOUT_MIN_CONTAINED_SHARE)
+    );
   };
   return (perQuery ?? [])
     .filter((q) => q.answered && !q.cited && (q.fanoutQueries ?? []).length > 0)
@@ -268,6 +298,7 @@ export const AUTHORITY_HELD_SHARE = 0.5;
 
 export const DIAGNOSIS = {
   'no-page': { label: '沒有對應頁', action: '評估要不要寫一頁直接回答這題（可參考 AI 拆出的子搜尋）' },
+  'page-missing': { label: '對應頁不在 sitemap', action: '確認頁面有沒有發布；沒發布就先發布，或改填已上線的頁面' },
   'not-indexed': { label: '對應頁未收錄', action: '先處理收錄：GSC 要求建立索引、從已收錄頁面加內部連結' },
   'authority-held': { label: '答案被官方來源佔據', action: '不必硬拚取代官方；頁面引用官方原文並補上實務解讀' },
   'not-selected': { label: '有頁但沒被選用', action: '檢查頁面開頭是否直接回答這一題（結論句、定義句、資料來源）' },
@@ -287,21 +318,30 @@ export function normalizePageUrl(url) {
 
 /**
  * 把各站最新 GrowthSnapshot 的收錄檢查與頁面曝光合成一張查表。
- * indexed：true／false＝URL Inspection 有查到；沒抽到的頁面不放（查表回傳 undefined）。
+ * indexed：true／false＝URL Inspection 有查到；inSitemap：出現在該站 sitemap（含查詢失敗的頁面）。
+ * 查表另附 coveredHosts：sitemap 全數抽驗（沒有截斷）的主機。這些主機上查不到的頁面，
+ * 代表不在 sitemap，多半是還沒發布或網址填錯。
  * @param {Array<{coverage?: object, rawRows?: object}>} snapshots
- * @returns {Map<string, {indexed?: boolean, coverageState?: string, impressions?: number}>}
+ * @returns {Map<string, {indexed?: boolean, inSitemap?: boolean, coverageState?: string, impressions?: number}> & {coveredHosts: Set<string>}}
  */
 export function buildPageIndex(snapshots = []) {
   const index = new Map();
+  index.coveredHosts = new Set();
   const entry = (url) => {
     const k = normalizePageUrl(url);
     if (!index.has(k)) index.set(k, {});
     return index.get(k);
   };
   for (const s of snapshots) {
-    for (const r of s?.coverage?.results ?? []) {
-      if (!r?.url || r.error) continue;
+    const cov = s?.coverage;
+    if (cov && !cov.error && !cov.truncated && Array.isArray(cov.results) && cov.results.length > 0) {
+      for (const r of cov.results) if (r?.url) index.coveredHosts.add(normalizePageUrl(r.url).split('/')[0]);
+    }
+    for (const r of cov?.results ?? []) {
+      if (!r?.url) continue;
       const e = entry(r.url);
+      e.inSitemap = true;
+      if (r.error) continue;
       e.indexed = r.verdict === 'PASS';
       e.coverageState = r.coverageState ?? null;
     }
@@ -323,7 +363,7 @@ function authorityShare(sourceDomains, categories, opts) {
 
 /**
  * 每一題沒被引用的原因。依序判定，第一個成立的勝出：
- *   沒有對應頁 → 對應頁都查得到且都未收錄 → 作答依據過半是權威來源 → 有頁但沒被選用。
+ *   沒有對應頁 → 對應頁全都不在 sitemap → 上線的對應頁都未收錄 → 作答依據過半是權威來源 → 有頁但沒被選用。
  * 收錄狀態查不到（沒抽到、或頁面在沒做收錄檢查的站）時不判未收錄，detail 會註明。
  * @param {object[]} perQuery CitationBatchJob.resultsJson.perQuery
  * @param {Array<{id: string, intent?: string, targetPages?: string[]}>} queries config.citationQueries（取目前設定，不必 replay）
@@ -336,9 +376,16 @@ export function diagnoseQueries(perQuery, queries = [], { pageIndex = new Map(),
   for (const q of perQuery ?? []) {
     if (!q.answered || q.cited) continue;
     const m = meta.get(q.id) ?? {};
-    const pages = (m.targetPages ?? []).map((url) => ({ url, ...(pageIndex.get(normalizePageUrl(url)) ?? {}) }));
+    const covered = pageIndex.coveredHosts ?? new Set();
+    const pages = (m.targetPages ?? []).map((url) => {
+      const info = pageIndex.get(normalizePageUrl(url)) ?? {};
+      const missing = !info.inSitemap && covered.has(normalizePageUrl(url).split('/')[0]);
+      return { url, ...info, ...(missing ? { missing: true } : {}) };
+    });
     const share = authorityShare(q.sourceDomains, categories, { ownDomains });
-    const known = pages.filter((p) => typeof p.indexed === 'boolean');
+    const live = pages.filter((p) => !p.missing);
+    const missing = pages.filter((p) => p.missing);
+    const known = live.filter((p) => typeof p.indexed === 'boolean');
     const impressions = pages.reduce((s, p) => s + (p.impressions ?? 0), 0);
 
     let code;
@@ -346,7 +393,10 @@ export function diagnoseQueries(perQuery, queries = [], { pageIndex = new Map(),
     if (pages.length === 0) {
       code = 'no-page';
       detail = share !== null && share >= AUTHORITY_HELD_SHARE ? '作答依據以官方來源為主' : '';
-    } else if (known.length === pages.length && known.every((p) => !p.indexed)) {
+    } else if (live.length === 0) {
+      code = 'page-missing';
+      detail = '該站 sitemap 全數抽驗都沒有這些網址（可能未發布或網址填錯）';
+    } else if (known.length === live.length && known.every((p) => !p.indexed)) {
       code = 'not-indexed';
       detail = [...new Set(known.map((p) => p.coverageState).filter(Boolean))].join('、');
     } else if (share !== null && share >= AUTHORITY_HELD_SHARE) {
@@ -354,9 +404,15 @@ export function diagnoseQueries(perQuery, queries = [], { pageIndex = new Map(),
       detail = `權威來源佔作答依據 ${Math.round(share * 100)}%`;
     } else {
       code = 'not-selected';
-      const parts = [`對應頁本期 GSC 曝光 ${impressions}`];
+      // 曝光是對應頁所有搜尋詞的合計，跟這一題不一定有關，文字要講清楚；
+      // 真正能拿來對照的是 Gemini 這題改引用了誰。
+      const parts = [];
+      const instead = (q.sourceDomains ?? []).filter((d) => !ownDomains.some((own) => matchesDomain(d, own))).slice(0, 2);
+      if (instead.length) parts.push(`Gemini 改引用：${instead.join('、')}`);
+      parts.push(`對應頁總曝光 ${impressions}（全部搜尋詞，非本題）`);
+      if (missing.length) parts.push(`${missing.length} 頁不在 sitemap`);
       if (known.length === 0) parts.push('收錄狀態未知（本期抽驗沒查到）');
-      else if (known.length < pages.length) parts.push('部分頁面收錄狀態未知');
+      else if (known.length < live.length) parts.push('部分頁面收錄狀態未知');
       else if (known.some((p) => !p.indexed)) parts.push('部分頁面未收錄');
       detail = parts.join('；');
     }

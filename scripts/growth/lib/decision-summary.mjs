@@ -4,20 +4,23 @@
 // 純規則、不呼叫 AI。順序的理由：
 //   1. 到期的改版實驗：不決定就學不到東西，也擋住下一輪改版。
 //   2. 下滑警示：已經在流失的流量優先止血。
-//   3. GEO 對應頁未收錄：頁面已經寫好，只差收錄，成本最低。
+//   3. GEO 對應頁未收錄、或不在 sitemap：頁面已經寫好，只差收錄或發布，成本最低。
 //   4. 點擊落差：排名已在前 5，只改標題與描述。
 //   5. 既有頁面改善候選：排名 4–20，需要改內容。
 //   6. GEO 沒有對應頁：要寫新頁面，成本最高。
 // 同一類只取一件（最大的那件），避免三件都是同一種事。排序分數不是收益預測。
 
-import { isDue } from './experiments.mjs';
+import { isDue, canCompare } from './experiments.mjs';
 import { isObservationOnly } from './render-observation.mjs';
+import { readableUrl } from './report-metrics.mjs';
 
 export const DECISION_LIMIT = 3;
 
-function pathOf(url) {
-  return String(url ?? '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') || '/';
-}
+// 下滑詞要「真的掉了東西」才進摘要：少了點擊，或曝光少了這麼多。
+// 點擊本來就是 0、曝光小幅波動的詞仍會列在〈下滑警示〉，只是不佔摘要名額。
+export const DECISION_DECLINE_MIN_IMPRESSIONS_LOST = 50;
+
+const pathOf = (url) => readableUrl(url);
 
 function fmtPct(x) {
   return `${(x * 100).toFixed(1)}%`;
@@ -41,8 +44,12 @@ export function buildDecisions(bySite, config, { diagnoses = [] } = {}, { today 
   // 點擊落差與既有頁面改善候選常是同一個搜尋詞，已經列過的詞不再重複列。
   const usedQueries = new Set();
 
+  // 到期但資料還不能比較（例如比較窗口混入改版前資料）的實驗，本週沒有東西可決定，不列。
   const due = editable.flatMap((s) =>
-    (s.signals?.experiments ?? []).filter((e) => e.status === 'running' && isDue(e, today)).map((e) => ({ s, e }))
+    (s.signals?.experiments ?? [])
+      .filter((e) => e.status === 'running' && isDue(e, today))
+      .filter((e) => canCompare({ changedAt: e.changedAt, page: e.page, queries: e.queriesJson, baseline: e.baselineJson }, s.snapshot).ok)
+      .map((e) => ({ s, e }))
   );
   if (due.length) {
     candidates.push({
@@ -55,6 +62,7 @@ export function buildDecisions(bySite, config, { diagnoses = [] } = {}, { today 
 
   const declines = editable
     .flatMap((s) => (s.signals?.declines ?? []).map((d) => ({ s, d })))
+    .filter(({ d }) => d.prevClicks > d.clicks || d.prevImpressions - d.impressions >= DECISION_DECLINE_MIN_IMPRESSIONS_LOST)
     .sort((a, b) => b.d.prevClicks - b.d.clicks - (a.d.prevClicks - a.d.clicks) || b.d.prevImpressions - a.d.prevImpressions);
   if (declines.length) {
     const { s, d } = declines[0];
@@ -64,7 +72,7 @@ export function buildDecisions(bySite, config, { diagnoses = [] } = {}, { today 
       title: `查「${d.query}」為什麼下滑`,
       basis:
         `${s.site.label}：排名 ${d.prevPosition.toFixed(1)} → ${pos}、點擊 ${d.prevClicks} → ${d.clicks}、曝光 ${d.prevImpressions} → ${d.impressions}` +
-        (declines.length > 1 ? `；本期共 ${declines.length} 個下滑詞` : ''),
+        (declines.length > 1 ? `；本期共 ${declines.length} 個明顯下滑詞` : ''),
       section: '下滑警示',
     });
   }
@@ -76,6 +84,17 @@ export function buildDecisions(bySite, config, { diagnoses = [] } = {}, { today 
       kind: 'geo-not-indexed',
       title: `讓 ${pages.length} 個 GEO 對應頁被 Google 收錄`,
       basis: `頁面已寫好但未收錄：${list(pages)}；對應題目：${list(notIndexed.map((x) => `「${x.query}」`))}`,
+      section: 'GEO：沒被引用的原因',
+    });
+  }
+
+  const missingPages = diagnoses.filter((x) => x.code === 'page-missing');
+  if (missingPages.length) {
+    const pages = [...new Set(missingPages.flatMap((x) => x.pages.map((p) => pathOf(p.url))))];
+    candidates.push({
+      kind: 'geo-page-missing',
+      title: `確認 ${pages.length} 個 GEO 對應頁有沒有發布`,
+      basis: `題庫填了這些頁面，但 sitemap 裡沒有：${list(pages)}`,
       section: 'GEO：沒被引用的原因',
     });
   }

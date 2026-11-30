@@ -29,7 +29,8 @@ import { buildDecisions, renderDecisionSummary } from './lib/decision-summary.mj
 import { renderCoverageSection } from './lib/coverage.mjs';
 import { isObservationOnly, renderAbsorbCandidates } from './lib/render-observation.mjs';
 import { findDeclines, findCannibalization, CANNIBAL_MIN_IMPRESSIONS_PER_PAGE } from './lib/gsc-signals.mjs';
-import { verifiedPropertyTotals, renderOverview, renderLandingPages } from './lib/report-metrics.mjs';
+import { verifiedPropertyTotals, renderOverview, renderLandingPages, readablePath } from './lib/report-metrics.mjs';
+import { resolveRedirects, splitRedirectCannibals } from './lib/redirects.mjs';
 import { isDue, canCompare, compareExperiment } from './lib/experiments.mjs';
 import { freshestEndDate, staleNotice } from './lib/staleness.mjs';
 
@@ -74,7 +75,7 @@ function renderDeclineSection(declines, hasPrevSnapshot) {
   return lines;
 }
 
-function renderCannibalizationSection(cannibals) {
+function renderCannibalizationSection(cannibals, migrations = []) {
   const lines = [];
   lines.push('### 🔀 自家頁面互搶');
   lines.push('');
@@ -89,12 +90,20 @@ function renderCannibalizationSection(cannibals) {
     lines.push('|---|---|');
     for (const r of cannibals) {
       const pagesLabel = r.pages
-        .map((p) => `${p.page.replace(/^https?:\/\/[^/]+/, '') || '/'}（${p.impressions}／${p.position.toFixed(1)}）`)
+        .map((p) => `${readablePath(p.page)}（${p.impressions}／${p.position.toFixed(1)}）`)
         .join('<br>');
       lines.push(`| ${r.query} | ${pagesLabel} |`);
     }
   }
   lines.push('');
+  if (migrations.length > 0) {
+    const to = [...new Set(migrations.map((m) => readablePath(m.to)))];
+    lines.push(
+      `_另有 ${migrations.length} 個詞（${migrations.map((m) => m.query).join('、')}）的多個頁面，其實是舊網址轉址到新網址` +
+        `（${to.join('、')}）。這是搬站後 Google 還在合併新舊網址，通常幾週內會自己收斂，不列為互搶。_`
+    );
+    lines.push('');
+  }
   return lines;
 }
 
@@ -253,8 +262,9 @@ function renderSiteSection(site, snapshot, result, config, serpSnapshot, signals
   lines.push('');
   lines.push('平均排名約在前 5 名、CTR 低於設定基準的待查候選；可能同時列於既有頁面改善候選。須核對查詢意圖、搜尋結果版面、標題與摘要；基準落差不能直接歸因於文案，也不代表能回收的點擊。');
   lines.push('');
+  const ctrGapSmall = result.ctrGapSmall ?? [];
   if (ctrGap.length === 0) {
-    lines.push('_（本區間無符合的機會）_');
+    lines.push(ctrGapSmall.length ? `_（沒有基準差額達 ${config.ctrGapMinMissedClicks} 的詞）_` : '_（本區間無符合的機會）_');
   } else {
     lines.push('| 搜尋詞 | 搜尋詞曝光 | 搜尋詞平均排名 | 搜尋詞CTR | 設定基準CTR | 基準差額（非損失估計） | 各承接頁（同詞的頁面級資料） |');
     lines.push('|---|--:|--:|--:|--:|--:|---|');
@@ -263,6 +273,13 @@ function renderSiteSection(site, snapshot, result, config, serpSnapshot, signals
     }
   }
   lines.push('');
+  if (ctrGapSmall.length > 0) {
+    lines.push(
+      `_另有 ${ctrGapSmall.length} 個詞（${ctrGapSmall.slice(0, 5).map((r) => r.query).join('、')}${ctrGapSmall.length > 5 ? ' 等' : ''}）` +
+        `CTR 也低於基準，但基準差額不到 ${config.ctrGapMinMissedClicks}：曝光太少，0 點擊本來就常見，暫不列為待查。_`
+    );
+    lines.push('');
+  }
 
   lines.push('### 🔎 搜尋需求候選（SERP 待驗證）');
   lines.push('');
@@ -304,7 +321,7 @@ function renderSiteSection(site, snapshot, result, config, serpSnapshot, signals
   }
   lines.push('');
   lines.push(...renderDeclineSection(signals.declines, signals.hasPrevSnapshot));
-  lines.push(...renderCannibalizationSection(signals.cannibals));
+  lines.push(...renderCannibalizationSection(signals.cannibals, signals.migrations));
   lines.push(...renderExperimentsSection(signals.experiments, snapshot, site.site));
 
   return lines;
@@ -439,9 +456,14 @@ async function main() {
         where: { site: site.site },
         orderBy: { createdAt: 'asc' },
       });
+      // 互搶候選的頁面先查一跳轉址：搬站後新舊網址並存不算互搶。查不到就照原判斷。
+      const rawCannibals = findCannibalization(snapshot.rawRows, config);
+      const redirects = await resolveRedirects(rawCannibals.flatMap((c) => c.pages.map((p) => p.page)));
+      const { cannibals, migrations } = splitRedirectCannibals(rawCannibals, redirects);
       const signals = {
         declines: findDeclines(snapshot.rawRows, prevSnapshot ? prevSnapshot.rawRows : null, config),
-        cannibals: findCannibalization(snapshot.rawRows, config),
+        cannibals,
+        migrations,
         hasPrevSnapshot: Boolean(prevSnapshot),
         experiments,
       };

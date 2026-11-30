@@ -45,6 +45,7 @@ export function classify(rawRows, config) {
   const { byQuery, byQueryPage } = rawRows;
   const striking = [];
   const ctrGap = [];
+  const ctrGapSmall = [];
   const content = [];
 
   const { minImpressions, brandTerms, strikingMinPosition, strikingMaxPosition, ctrGapMaxPosition } = config;
@@ -66,8 +67,9 @@ export function classify(rawRows, config) {
     // 與排名機會獨立判斷，避免排名 4–5 的低 CTR 被前一類遮蔽。
     if (r.position <= ctrGapMaxPosition && r.ctr < expectedCtr(r.position, config) * 0.6) {
       const benchmark = expectedCtr(r.position, config);
-      ctrGap.push({ ...base, expectedCtr: benchmark,
-        missedClicks: Math.round(r.impressions * (benchmark - r.ctr)) });
+      const row = { ...base, expectedCtr: benchmark, missedClicks: Math.round(r.impressions * (benchmark - r.ctr)) };
+      // 曝光太少時，0 點擊本來就很常見，差額 1～2 看不出標題好壞；這些詞只計數不列表。
+      (row.missedClicks >= (config.ctrGapMinMissedClicks ?? 0) ? ctrGap : ctrGapSmall).push(row);
     }
     if (r.position > strikingMaxPosition) {
       content.push({ ...base, opportunity: r.impressions });
@@ -77,5 +79,5 @@ export function classify(rawRows, config) {
   striking.sort((a, b) => b.opportunity - a.opportunity);
   ctrGap.sort((a, b) => b.missedClicks - a.missedClicks);
   content.sort((a, b) => b.opportunity - a.opportunity);
-  return { striking, ctrGap, content };
+  return { striking, ctrGap, ctrGapSmall, content };
 }

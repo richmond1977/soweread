@@ -67,5 +67,12 @@ test('brand, noise and low-impression filters still apply across all candidate l
   const byQuery = ['SOWEREAD topic', 'topic -site:example.com', 'site:example.com topic', 'inurl:topic', 'filetype:pdf topic']
     .map((query) => queryRow(query, { position: 4 }));
   byQuery.push(queryRow('small', { impressions: 9, position: 4 }));
-  assert.deepEqual(classify({ byQuery, byQueryPage: [] }, config), { striking: [], ctrGap: [], content: [] });
+  assert.deepEqual(classify({ byQuery, byQueryPage: [] }, config), { striking: [], ctrGap: [], ctrGapSmall: [], content: [] });
+});
+
+test('ctrGapMinMissedClicks：基準差額不到門檻的詞移到 ctrGapSmall，不列入 ctrGap', () => {
+  const byQuery = [queryRow('big', { impressions: 200, position: 2, ctr: 0, clicks: 0 }), queryRow('tiny', { impressions: 12, position: 4, ctr: 0, clicks: 0 })];
+  const result = classify({ byQuery, byQueryPage: [] }, { ...config, ctrGapMinMissedClicks: 3 });
+  assert.deepEqual(result.ctrGap.map((r) => r.query), ['big']);
+  assert.deepEqual(result.ctrGapSmall.map((r) => r.query), ['tiny']);
 });

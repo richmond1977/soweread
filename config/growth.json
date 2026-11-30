@@ -12,6 +12,9 @@
   "strikingMaxPosition": 20.5,
   "ctrGapMaxPosition": 5.5,
 
+  "_ctrGapMinMissedClicksComment": "點擊落差只逐列列出基準差額至少這麼多的詞。曝光只有一二十次時，0 點擊本來就很常見（例如 21 次曝光、基準 CTR 7%，0 點擊的機率約兩成），差額 1～2 看不出標題好壞；這些詞在表格下方只計數。",
+  "ctrGapMinMissedClicks": 3,
+
   "ctrBenchmarkByPosition": {
     "_note": "移植來源專案有一組類似的 CTR-by-position 基準，但沒有標註出處，且是從另一個網站、另一群受眾的歷史點擊資料量出來的，直接沿用等於拿別人的行為模式當潤讀的基準，套在潤讀身上沒有意義，因此改用業界公開發表過的 organic CTR-by-position 概略基準（多份 SEO 產業研究常見的量級區間，如 Backlinko、Advanced Web Ranking 等機構歷年 CTR-by-position 研究的粗略共識），並刻意取整數避免營造虛假精確度。這組數字只是『沒有更好資料前的起點』，不是潤讀的實測值——累積至少 4-8 週的潤讀自有 GSC 資料後，必須用潤讀自己的實際 CTR 分布重新校準這條曲線，屆時把這個 _note 一併更新掉。",
     "curve": [
@@ -25,17 +28,17 @@
 
   "_citationSourceCategoriesComment": "GEO 章節把 Gemini 引用的來源網域分類，用來判斷答案被誰佔住：官方來源佔多數時，多寫文章未必有用，引用官方並補實務解讀比較實際；同類內容站佔多數時才是直接的內容競爭。比對方式是網域後綴（填 gov.tw 會涵蓋 fda.gov.tw），由上往下第一個命中的分類勝出；潤讀自家網域固定歸「潤讀」，沒命中的歸「其他」。週報「其他」比例偏高時，挑常出現的網域補進來。",
   "citationSourceCategories": [
-    { "label": "政府與官方", "domains": ["gov.tw", "gov", "go.jp", "gov.uk", "gov.cn", "europa.eu", "who.int", "fao.org", "codexalimentarius.org", "iarc.who.int"] },
+    { "label": "政府與官方", "domains": ["gov.tw", "gov", "go.jp", "gov.uk", "gov.cn", "gov.hk", "gov.mo", "gov.sg", "gov.au", "govt.nz", "gc.ca", "europa.eu", "who.int", "fao.org", "codexalimentarius.org", "iarc.who.int"] },
     { "label": "學術與研究", "domains": ["edu.tw", "edu", "ac.jp", "ac.uk", "nih.gov", "ncbi.nlm.nih.gov", "pubmed.ncbi.nlm.nih.gov", "sciencedirect.com", "springer.com", "nature.com", "wiley.com", "mdpi.com", "frontiersin.org", "airitilibrary.com"] },
     { "label": "百科", "domains": ["wikipedia.org", "baike.baidu.com", "britannica.com"] },
-    { "label": "新聞媒體", "domains": ["cna.com.tw", "udn.com", "ltn.com.tw", "chinatimes.com", "ettoday.net", "setn.com", "tvbs.com.tw", "storm.mg", "thenewslens.com", "twreporter.org", "pts.org.tw", "bbc.com", "cw.com.tw", "businessweekly.com.tw", "yahoo.com", "newtalk.tw", "mirrormedia.mg"] },
+    { "label": "新聞媒體", "domains": ["cna.com.tw", "udn.com", "ltn.com.tw", "chinatimes.com", "ettoday.net", "setn.com", "tvbs.com.tw", "storm.mg", "thenewslens.com", "twreporter.org", "pts.org.tw", "bbc.com", "cw.com.tw", "businessweekly.com.tw", "yahoo.com", "newtalk.tw", "mirrormedia.mg", "agriharvest.tw", "nownews.com", "ctee.com.tw", "rti.org.tw"] },
     { "label": "健康與食品資訊站", "domains": ["heho.com.tw", "commonhealth.com.tw", "edh.tw", "healthnews.com.tw", "top1health.com", "hello-pharmacist.com", "foodnext.net"] },
     { "label": "社群與問答", "domains": ["dcard.tw", "ptt.cc", "mobile01.com", "reddit.com", "quora.com", "youtube.com", "facebook.com", "medium.com", "vocus.cc", "pixnet.net"] }
   ],
 
   "_citationQueriesComment": "Phase 4 GEO 題庫。萃取自 docs/So We Read 潤讀 SEO × GEO Growth Plan v0.1.md §16 Topic Architecture（Cluster A–F，行 812-918）、§18 Query Strategy 的提問句型（行 946-971）與 §19 第一批 20 個高價值 Explainers（行 971-998）。cluster 欄位直接沿用 §16 的六大 Knowledge Vertical 名稱。這是一般讀者會問 AI 助理的自然語言問句，不是 SEO keyword；量的是 Gemini 模型既有知識裡有沒有提到潤讀，見 docs/growth-weekly-report-migration.md 第 2 節。",
 
-  "_citationQueriesFieldsComment": "每題的補充欄位。intent（提問意圖）：定義／比較／安全判斷／法規標準／操作方法，週報依此分組看哪一類問題比較難被引用。source（需求來源）：growth-plan＝Growth Plan v0.1 題庫；之後從 GSC 搜尋詞、SERP 相關問題或讀者提問補題時，分別填 gsc／serp／reader。targetPages（對應頁面）：站上預期能回答這一題的頁面完整網址，可跨成長站與主站；空陣列代表目前沒有對應頁。週報用它判斷沒被引用的原因（沒有對應頁／對應頁未收錄／有頁但沒被選用），所以新增或改寫文章後記得回來補。2026-11-30 初版對應依 src/data/growth-content.ts 與 src/data/primary-articles.ts 人工比對。",
+  "_citationQueriesFieldsComment": "每題的補充欄位。intent（提問意圖）：定義／比較／安全判斷／法規標準／操作方法，週報依此分組看哪一類問題比較難被引用。source（需求來源）：growth-plan＝Growth Plan v0.1 題庫；之後從 GSC 搜尋詞、SERP 相關問題或讀者提問補題時，分別填 gsc／serp／reader。targetPages（對應頁面）：站上預期能回答這一題的頁面完整網址，可跨成長站與主站；空陣列代表目前沒有對應頁。週報用它判斷沒被引用的原因（沒有對應頁／對應頁未收錄／有頁但沒被選用），所以新增或改寫文章後記得回來補。2026-11-30 初版對應依 src/data/growth-content.ts 與 src/data/primary-articles.ts 人工比對；repo 裡有、正式站沒發布的頁面（例如 articles/food-label-reading-guide 目前 404）不要填，週報會把不在 sitemap 的對應頁標出來。",
 
   "citationQueries": [
     { "id": "cite-a1", "cluster": "食品安全與風險判讀", "query": "檢出、超標、不合格有什麼不同？", "intent": "定義", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/residue-limit-explained"] },
@@ -47,8 +50,8 @@
     { "id": "cite-b3", "cluster": "食品添加物", "query": "「無添加」在台灣有法律定義嗎？", "intent": "法規標準", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-b4", "cluster": "食品添加物", "query": "食品加的亞硝酸鹽安全嗎？", "intent": "安全判斷", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-c1", "cluster": "食品標示", "query": "食品包裝上哪些標示一定要有？", "intent": "法規標準", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/mandatory-food-labels"] },
-    { "id": "cite-c2", "cluster": "食品標示", "query": "食品成分表是按照什麼順序排列的？", "intent": "操作方法", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/food-label-reading-guide", "https://knowledge.soweread.com/articles/mandatory-food-labels"] },
-    { "id": "cite-c3", "cluster": "食品標示", "query": "營養標示上的每份與每 100 公克怎麼看？", "intent": "操作方法", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/entities/nutrition-facts-label", "https://knowledge.soweread.com/articles/food-label-reading-guide"] },
+    { "id": "cite-c2", "cluster": "食品標示", "query": "食品成分表是按照什麼順序排列的？", "intent": "操作方法", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/mandatory-food-labels"] },
+    { "id": "cite-c3", "cluster": "食品標示", "query": "營養標示上的每份與每 100 公克怎麼看？", "intent": "操作方法", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/entities/nutrition-facts-label"] },
     { "id": "cite-c4", "cluster": "食品標示", "query": "食品標示反式脂肪 0 公克，是否代表完全沒有？", "intent": "法規標準", "source": "growth-plan", "targetPages": [] },
     { "id": "cite-d1", "cluster": "生產與認證", "query": "有機、產銷履歷與 CAS 認證有什麼不同？", "intent": "比較", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/entities/organic-certification-mark", "https://knowledge.soweread.com/entities/tap-traceability"] },
     { "id": "cite-d2", "cluster": "生產與認證", "query": "平飼、放牧、豐富化籠飼與格子籠雞蛋有什麼不同？", "intent": "比較", "source": "growth-plan", "targetPages": ["https://knowledge.soweread.com/articles/egg-production-systems", "https://knowledge.soweread.com/entities/enriched-cage", "https://soweread.com/cage-free-egg-farming-systems/"] },
