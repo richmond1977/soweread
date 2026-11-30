@@ -24,6 +24,8 @@ import { loadGrowthConfig, loadGrowthSites } from './lib/load-config.mjs';
 import { classify } from './lib/opportunity-classify.mjs';
 import { CONTENT_TYPE_LABEL } from './lib/serp-intent.mjs';
 import { renderGeoSection } from './lib/render-geo.mjs';
+import { buildPageIndex, diagnoseQueries } from './lib/geo-citations.mjs';
+import { buildDecisions, renderDecisionSummary } from './lib/decision-summary.mjs';
 import { renderCoverageSection } from './lib/coverage.mjs';
 import { isObservationOnly, renderAbsorbCandidates } from './lib/render-observation.mjs';
 import { findDeclines, findCannibalization, CANNIBAL_MIN_IMPRESSIONS_PER_PAGE } from './lib/gsc-signals.mjs';
@@ -356,6 +358,16 @@ export function renderReport(bySite, skippedSites, config, latestGeoJob, geoHist
   );
   lines.push('');
 
+  // GEO 沒被引用的原因（決策摘要與 GEO 章節共用）：收錄狀態與頁面曝光取自各站本期快照。
+  const geoResults = latestGeoJob?.resultsJson;
+  const citationQueries = config.citationQueries ?? [];
+  const pageIndex = buildPageIndex(bySite.map((s) => s.snapshot));
+  const diagnoses =
+    geoResults?.method === 'grounded'
+      ? diagnoseQueries(geoResults.perQuery, citationQueries, { pageIndex, categories: config.citationSourceCategories ?? [] })
+      : [];
+  lines.push(...renderDecisionSummary(buildDecisions(bySite, config, { diagnoses })));
+
   const freshest = freshestEndDate(bySite.map((s) => s.snapshot.endDate));
   for (const { site, snapshot, result, serpSnapshot, signals } of bySite) {
     if (isObservationOnly(site.site, config)) {
@@ -382,6 +394,8 @@ export function renderReport(bySite, skippedSites, config, latestGeoJob, geoHist
         history: geoHistory,
         categories: config.citationSourceCategories ?? [],
         gscQueries,
+        queries: citationQueries,
+        pageIndex,
       })
     );
   }

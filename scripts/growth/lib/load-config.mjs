@@ -68,9 +68,26 @@ export function loadCitationQueries(config = loadGrowthConfig()) {
     if (!q.id || !q.cluster || !q.query) {
       throw new Error(`config/growth.json 的 citationQueries 有題目缺 id/cluster/query：${JSON.stringify(q)}`);
     }
+    // 補充欄位可省略（舊題庫照跑），但填了就要合法，避免拼錯後週報默默把題目歸錯類。
+    if (q.intent !== undefined && !CITATION_INTENTS.includes(q.intent)) {
+      throw new Error(`citationQueries ${q.id} 的 intent「${q.intent}」不在允許清單：${CITATION_INTENTS.join('、')}`);
+    }
+    if (q.targetPages !== undefined) {
+      if (!Array.isArray(q.targetPages)) throw new Error(`citationQueries ${q.id} 的 targetPages 必須是陣列`);
+      for (const u of q.targetPages) {
+        let ok = false;
+        try {
+          ok = /^https?:$/.test(new URL(u).protocol);
+        } catch {}
+        if (!ok) throw new Error(`citationQueries ${q.id} 的 targetPages 有不是完整網址的項目：${u}`);
+      }
+    }
   }
   return queries;
 }
+
+/** citationQueries[].intent 允許的值（見 config/growth.json 的 _citationQueriesFieldsComment）。 */
+export const CITATION_INTENTS = ['定義', '比較', '安全判斷', '法規標準', '操作方法'];
 
 // 依 GSC 排名查預期 CTR：取第一個 maxPosition >= position 的區間；
 // 曲線最後一筆的 maxPosition 應涵蓋所有更差的排名（見 config/growth.json）。
