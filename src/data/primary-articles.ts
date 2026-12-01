@@ -13,7 +13,7 @@ export const primaryArticles: PrimaryArticle[] = [
     "title": "豬肉油花怎麼養出來？揭秘台灣「種豬選美」科技檢定與現代配方飼料大公開",
     "url": "https://soweread.com/pig-marbling-breeding-and-feed/",
     "datePublished": "2026-12-01",
-    "group": "other"
+    "group": "food-production"
   },
   {
     "title": "香草莢全攻略：台灣香草vs.馬達加斯加香草評比、真假辨識與保存秘訣",

@@ -13,7 +13,7 @@ export const primaryArticlesEn: PrimaryArticle[] = [
     "title": "How Is Pork Marbling Raised? Inside Taiwan's Breeding-Pig “Beauty Pageants” and Modern Feed Formulas",
     "url": "https://soweread.com/en/pig-marbling-breeding-and-feed/",
     "datePublished": "2026-12-01",
-    "group": "other"
+    "group": "food-production"
   },
   {
     "title": "The Vanilla Bean Guide: Taiwanese vs. Madagascar Vanilla, Spotting Fakes and Storage Tips",
