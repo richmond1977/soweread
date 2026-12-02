@@ -10,7 +10,7 @@ import type { PrimaryArticle } from "@/lib/growth/primary-articles";
  */
 export const primaryArticlesEn: PrimaryArticle[] = [
   {
-    "title": "How Is Pork Marbling Raised? Inside Taiwan's Breeding-Pig “Beauty Pageants” and Modern Feed Formulas",
+    "title": "How Is Pork Marbling Raised? Inside Taiwan's “Boar Pageants” and Modern Feed Formulas",
     "url": "https://soweread.com/en/pig-marbling-breeding-and-feed/",
     "datePublished": "2026-12-01",
     "group": "food-production"
